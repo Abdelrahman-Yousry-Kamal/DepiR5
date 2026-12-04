@@ -1,0 +1,260 @@
+---
+- name: Validate production secrets are not placeholders
+  ansible.builtin.assert:
+    that:
+      - postgres_password is defined
+      - postgres_password | length >= 12
+      - "'CHANGE_ME' not in postgres_password"
+      - jwt_secret_key is defined
+      - jwt_secret_key | length >= 32
+      - "'CHANGE_ME' not in jwt_secret_key"
+    fail_msg: >-
+      Production secrets (postgres_password, jwt_secret_key) must be overridden with strong
+      non-placeholder values before deploying.
+
+- name: Ensure deployment directory tree exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0750"
+  loop:
+    - "{{ app_deploy_dir }}"
+    - "{{ app_deploy_dir }}/deployment"
+    - "{{ app_deploy_dir }}/docker"
+
+- name: Transfer Docker Compose deployment definition
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../deployment/compose.yaml"
+    dest: "{{ app_deploy_dir }}/deployment/compose.yaml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0644"
+
+- name: Transfer Nginx reverse proxy configuration
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../docker/nginx.conf"
+    dest: "{{ app_deploy_dir }}/docker/nginx.conf"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0644"
+  notify: Reload Carepoint Nginx
+
+- name: Render protected environment configuration file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_deploy_dir }}/deployment/.env"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0600"
+  no_log: true
+
+- name: Ensure AWS CLI is installed for Amazon ECR authentication
+  when:
+    - pull_images | default(true) | bool
+    - registry_type | default('none') == 'ecr'
+  block:
+    - name: Check if AWS CLI is already available
+      ansible.builtin.command: aws --version
+      register: aws_cli_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install AWS CLI package when missing
+      ansible.builtin.apt:
+        name: awscli
+        state: present
+      when: aws_cli_check.rc != 0
+
+- name: Authenticate Docker to Amazon ECR
+  ansible.builtin.shell: |
+    set -euo pipefail
+    aws ecr get-login-password --region "{{ aws_region }}" | \
+      docker login --username AWS --password-stdin "{{ registry_url }}"
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: "{{ deploy_user }}"
+  no_log: true
+  changed_when: false
+  when:
+    - pull_images | default(true) | bool
+    - registry_type | default('none') == 'ecr'
+
+- name: Authenticate Docker to Docker Hub
+  ansible.builtin.shell: |
+    set -euo pipefail
+    printf '%s' "$REGISTRY_PASSWORD" | docker login "{{ registry_url | default('docker.io') }}" \
+      --username "$REGISTRY_USERNAME" --password-stdin
+  args:
+    executable: /bin/bash
+  environment:
+    REGISTRY_USERNAME: "{{ registry_username }}"
+    REGISTRY_PASSWORD: "{{ registry_password }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  no_log: true
+  changed_when: false
+  when:
+    - pull_images | default(true) | bool
+    - registry_type | default('none') == 'dockerhub'
+    - registry_username | default('') | length > 0
+
+- name: Record current target image IDs before pull
+  ansible.builtin.command:
+    cmd: >-
+      docker image inspect --format '{{ "{{" }}.Id{{ "}}" }}'
+      {{ backend_image }}:{{ image_tag }}
+      {{ frontend_image }}:{{ image_tag }}
+      {{ nginx_image }}
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: images_before_pull
+  changed_when: false
+  failed_when: false
+  when: pull_images | default(true) | bool
+
+- name: Pull configured Carepoint container images
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml pull
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: compose_pull_result
+  changed_when: false
+  when: pull_images | default(true) | bool
+
+- name: Record target image IDs after pull
+  ansible.builtin.command:
+    cmd: >-
+      docker image inspect --format '{{ "{{" }}.Id{{ "}}" }}'
+      {{ backend_image }}:{{ image_tag }}
+      {{ frontend_image }}:{{ image_tag }}
+      {{ nginx_image }}
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: images_after_pull
+  changed_when: images_after_pull.stdout != images_before_pull.stdout
+  when: pull_images | default(true) | bool
+
+- name: Start PostgreSQL database container
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml up -d db
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: db_up_result
+  changed_when: >-
+    'Started' in (db_up_result.stdout + db_up_result.stderr) or
+    'Created' in (db_up_result.stdout + db_up_result.stderr) or
+    'Recreated' in (db_up_result.stdout + db_up_result.stderr)
+
+- name: Get PostgreSQL container ID
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml ps -q db
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: db_container_id
+  changed_when: false
+
+- name: Wait for PostgreSQL container to report healthy
+  ansible.builtin.command:
+    cmd: >-
+      docker inspect --format '{{ "{{" }}.State.Health.Status{{ "}}" }}' {{ db_container_id.stdout | trim }}
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: db_health_status
+  until: db_health_status.stdout | trim == 'healthy'
+  retries: 30
+  delay: 2
+  changed_when: false
+
+- name: Execute Alembic database migrations once as an explicit step
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml run --rm --no-deps migrate
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: alembic_migration_result
+  changed_when: >-
+    'Running upgrade' in (alembic_migration_result.stdout + alembic_migration_result.stderr)
+
+- name: Start or update Carepoint backend and frontend services and wait for health checks
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --no-deps --wait backend frontend
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: app_up_result
+  changed_when: >-
+    'Started' in (app_up_result.stdout + app_up_result.stderr) or
+    'Created' in (app_up_result.stdout + app_up_result.stderr) or
+    'Recreated' in (app_up_result.stdout + app_up_result.stderr)
+
+- name: Start or update Nginx reverse proxy and remove stale containers
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --no-deps --remove-orphans --wait nginx
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: nginx_up_result
+  changed_when: >-
+    'Started' in (nginx_up_result.stdout + nginx_up_result.stderr) or
+    'Created' in (nginx_up_result.stdout + nginx_up_result.stderr) or
+    'Recreated' in (nginx_up_result.stdout + nginx_up_result.stderr)
+
+- name: Flush handlers before endpoint verification
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify Nginx reverse proxy liveness endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ http_port | default(80) }}/healthz"
+    status_code: 200
+    return_content: true
+  register: nginx_health_check
+  retries: 10
+  delay: 2
+  until: nginx_health_check.status == 200
+
+- name: Verify FastAPI and PostgreSQL health through Nginx
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ http_port | default(80) }}/health"
+    status_code: 200
+    return_content: true
+  register: api_health_check
+  retries: 10
+  delay: 2
+  until:
+    - api_health_check.status == 200
+    - (api_health_check.json.database | default('')) == 'connected'
+
+- name: Verify OpenAPI specification is reachable through Nginx
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ http_port | default(80) }}/openapi.json"
+    status_code: 200
+  register: openapi_check
+
+- name: Capture running container summary
+  ansible.builtin.command:
+    cmd: >-
+      docker compose --env-file deployment/.env -f deployment/compose.yaml ps
+    chdir: "{{ app_deploy_dir }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: compose_ps_summary
+  changed_when: false
+
+- name: Report deployment status
+  ansible.builtin.debug:
+    msg:
+      - "Carepoint deployment succeeded at {{ app_deploy_dir }} ({{ app_env }})"
+      - "API Health: {{ api_health_check.json }}"
+      - "Containers:\n{{ compose_ps_summary.stdout }}"

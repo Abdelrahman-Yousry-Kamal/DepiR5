@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+coverage/
+*.local
+
+# Environment files
+.env
+backend/.env
+frontend/.env
+deployment/.env
+*.env.local
+
+# Ansible local inventories / secrets
+ansible/inventory/hosts.ini
+ansible/group_vars/all.yml
+*.retry
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local temporary storage (dev only)
+backend/storage_tmp/

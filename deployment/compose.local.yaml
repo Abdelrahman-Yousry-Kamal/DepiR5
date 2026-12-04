@@ -1,0 +1,22 @@
+# Local development / testing build override (Mode A).
+# Usage from deployment/:
+#   docker compose -f compose.yaml -f compose.local.yaml up -d --build
+# Kept separate from compose.yaml so EC2 production deployments never build from source.
+
+services:
+  migrate:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"

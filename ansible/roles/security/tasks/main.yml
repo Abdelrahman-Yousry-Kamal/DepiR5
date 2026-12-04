@@ -1,0 +1,46 @@
+---
+- name: Configure host UFW firewall safeguards
+  when: configure_ufw | default(true) | bool
+  block:
+    - name: Allow all outgoing traffic by default before enabling UFW
+      community.general.ufw:
+        direction: outgoing
+        policy: allow
+
+    - name: Allow SSH access globally (filtered upstream by AWS Security Group)
+      community.general.ufw:
+        rule: allow
+        port: "{{ ssh_port | default(22) | string }}"
+        proto: tcp
+        comment: "Carepoint SSH access"
+      when: (ssh_allowed_cidrs | default([]) | length) == 0
+
+    - name: Allow SSH access strictly from approved operator CIDRs
+      community.general.ufw:
+        rule: allow
+        port: "{{ ssh_port | default(22) | string }}"
+        proto: tcp
+        from_ip: "{{ item }}"
+        comment: "Carepoint restricted SSH access"
+      loop: "{{ ssh_allowed_cidrs | default([]) }}"
+      when: (ssh_allowed_cidrs | default([]) | length) > 0
+
+    - name: Allow public HTTP traffic to Nginx reverse proxy
+      community.general.ufw:
+        rule: allow
+        port: "{{ http_port | default(80) | string }}"
+        proto: tcp
+        comment: "Carepoint public HTTP"
+
+    - name: Allow public HTTPS traffic to Nginx reverse proxy
+      community.general.ufw:
+        rule: allow
+        port: "{{ https_port | default(443) | string }}"
+        proto: tcp
+        comment: "Carepoint public HTTPS"
+
+    - name: Deny unsolicited incoming traffic and enable UFW (SSH rule already applied)
+      community.general.ufw:
+        state: enabled
+        direction: incoming
+        policy: deny

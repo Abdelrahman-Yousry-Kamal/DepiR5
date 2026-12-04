@@ -1,0 +1,20 @@
+---
+- name: Deploy Carepoint Telemedicine Platform
+  hosts: carepoint
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: common
+      tags:
+        - common
+    - role: docker
+      tags:
+        - docker
+    - role: security
+      tags:
+        - security
+    - role: deployment
+      tags:
+        - deploy
+        - deployment

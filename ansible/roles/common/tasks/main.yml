@@ -1,0 +1,102 @@
+---
+- name: Verify target OS is Ubuntu
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+      - ansible_facts['distribution'] == 'Ubuntu'
+    fail_msg: >-
+      Carepoint deployment automation targets Ubuntu 24.04 EC2 instances
+      (detected {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}).
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install required system packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+      - python3
+      - tzdata
+      - ufw
+      - acl
+      - jq
+    state: present
+
+- name: Configure system timezone when explicitly supplied
+  when: app_timezone | default('') | length > 0
+  block:
+    - name: Check if systemd timedatectl is active
+      ansible.builtin.command: timedatectl status
+      register: timedatectl_check
+      changed_when: false
+      failed_when: false
+
+    - name: Set timezone via timedatectl on systemd hosts
+      ansible.builtin.command: "timedatectl set-timezone {{ app_timezone }}"
+      when: timedatectl_check.rc == 0
+      changed_when: app_timezone not in (timedatectl_check.stdout | default(''))
+
+    - name: Set /etc/timezone when systemd is inactive
+      ansible.builtin.copy:
+        content: "{{ app_timezone }}\n"
+        dest: /etc/timezone
+        mode: "0644"
+      when: timedatectl_check.rc != 0
+
+    - name: Symlink /etc/localtime when systemd is inactive
+      ansible.builtin.file:
+        src: "/usr/share/zoneinfo/{{ app_timezone }}"
+        dest: /etc/localtime
+        state: link
+        force: true
+      when: timedatectl_check.rc != 0
+
+- name: Ensure deployment group exists
+  ansible.builtin.group:
+    name: "{{ deploy_group }}"
+    state: present
+
+- name: Ensure dedicated deployment user exists
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Check if ansible_user SSH authorized_keys exists
+  ansible.builtin.stat:
+    path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+  register: ansible_user_ssh_keys
+  when:
+    - ansible_user is defined
+    - ansible_user != 'root'
+    - ansible_user != deploy_user
+
+- name: Ensure .ssh directory exists for deployment user
+  ansible.builtin.file:
+    path: "/home/{{ deploy_user }}/.ssh"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0700"
+  when:
+    - ansible_user_ssh_keys is not skipped
+    - ansible_user_ssh_keys.stat.exists | default(false)
+
+- name: Propagate authorized SSH keys to deployment user without altering existing SSH access
+  ansible.builtin.copy:
+    src: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+    dest: "/home/{{ deploy_user }}/.ssh/authorized_keys"
+    remote_src: true
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    mode: "0600"
+  when:
+    - ansible_user_ssh_keys is not skipped
+    - ansible_user_ssh_keys.stat.exists | default(false)

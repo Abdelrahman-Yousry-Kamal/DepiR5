@@ -1,0 +1,65 @@
+# =============================================================================
+# Carepoint Ansible Deployment Variables Example
+# Copy to ansible/group_vars/all.yml (encrypt secrets with Ansible Vault) or
+# supply sensitive values via environment / --extra-vars. Never commit secrets.
+# =============================================================================
+
+# --- System & User Configuration ---
+deploy_user: carepoint
+deploy_group: carepoint
+# Leave empty unless you explicitly want Ansible to change the server timezone (e.g. "UTC")
+app_timezone: ""
+
+# --- Security / Host Firewall (UFW) ---
+# AWS Security Groups remain the primary network boundary. UFW provides
+# host-level defense-in-depth without disabling AWS Security Group rules.
+configure_ufw: true
+ssh_port: 22
+# Optional CIDR allowlist for SSH inside UFW (e.g. ["203.0.113.10/32"]).
+# When empty, UFW permits SSH on port 22 and relies on AWS Security Groups for IP filtering.
+ssh_allowed_cidrs: []
+http_port: 80
+https_port: 443
+
+# --- Container Registry & Image Distribution (Mode B) ---
+# Supported values: "ecr" | "dockerhub" | "none"
+registry_type: "ecr"
+# For ECR: "<AWS_ACCOUNT_ID>.dkr.ecr.<AWS_REGION>.amazonaws.com"
+# For Docker Hub: "docker.io"
+registry_url: "<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com"
+aws_region: "us-east-1"
+
+# Docker Hub credentials (only used when registry_type == "dockerhub")
+registry_username: ""
+registry_password: ""
+
+# Set pull_images to true in registry-backed deployments (false only for pre-loaded images)
+pull_images: true
+backend_image: "<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/carepoint-backend"
+frontend_image: "<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/carepoint-frontend"
+nginx_image: "nginx:1.27-alpine"
+image_tag: "latest"
+
+# --- Deployment Paths ---
+app_deploy_dir: "/opt/carepoint"
+
+# --- Application Runtime Environment ---
+app_name: "Carepoint API"
+app_env: "production"
+app_debug: "false"
+public_hostname: "{{ hostvars[inventory_hostname]['public_hostname'] | default(ansible_host) }}"
+cors_origins: "http://{{ public_hostname }}"
+
+# --- PostgreSQL & JWT Secrets (MUST be replaced / vaulted before production deploy) ---
+postgres_db: "carepoint"
+postgres_user: "carepoint"
+postgres_password: "CHANGE_ME_STRONG_DB_PASSWORD"
+database_url: "postgresql+psycopg://{{ postgres_user }}:{{ postgres_password }}@db:5432/{{ postgres_db }}"
+
+jwt_secret_key: "CHANGE_ME_REPLACE_WITH_AT_LEAST_32_CHAR_RANDOM_SECRET"
+jwt_algorithm: "HS256"
+jwt_access_token_expire_minutes: 60
+
+# --- Object Storage Abstraction ---
+storage_backend: "local"
+aws_s3_bucket: ""
