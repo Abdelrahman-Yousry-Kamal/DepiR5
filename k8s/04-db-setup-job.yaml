@@ -1,0 +1,22 @@
+# One-time task: creates the database tables, then loads the demo accounts.
+# Replaces the "migrate" service from the Compose setup, plus the seed step from the README.
+# If the database is not ready yet, the Job retries on its own until it succeeds.
+# Docs: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-setup
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: db-setup
+          image: fawzy2077/carepoint-backend:1.0
+          command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+          envFrom:
+            - configMapRef:
+                name: carepoint-config
+            - secretRef:
+                name: carepoint-secrets

@@ -1,0 +1,47 @@
+# Routes browser requests from http://localhost:8081 to the right Service.
+# Replaces the "nginx" reverse proxy from the Compose setup.
+# Traefik, which comes built into k3s, reads this Ingress and does the routing.
+# Docs:
+#   Ingress:           https://kubernetes.io/docs/concepts/services-networking/ingress/
+#   k3s + Traefik:     https://docs.k3s.io/networking/networking-services
+#   k3d port mapping:  https://k3d.io/stable/usage/exposing_services/
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: carepoint
+spec:
+  rules:
+    - http:
+        paths:
+          # REST API -> backend
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          # Swagger API docs page -> backend
+          - path: /docs
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          # API description that the docs page loads -> backend
+          - path: /openapi.json
+            pathType: Exact
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          # Everything else (the website) -> frontend
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 8080

@@ -1,0 +1,64 @@
+# The FastAPI backend: 2 copies (pods) behind one Service.
+# Replaces the "backend" service from the Compose setup.
+# Docs:
+#   Deployment:     https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+#   Service:        https://kubernetes.io/docs/concepts/services-networking/service/
+#   Health probes:  https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+#   CPU and memory: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: fawzy2077/carepoint-backend:1.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: carepoint-config
+            - secretRef:
+                name: carepoint-secrets
+          # The autoscaler (08-hpa.yaml) measures CPU use against this request.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # Ready = can reach the database. Only ready pods receive traffic.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+          # Alive = the app answers. If it stops answering, Kubernetes restarts it.
+          # Uses "/" (no database check), so a database outage does not restart every backend pod.
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8000
+      targetPort: 8000

@@ -1,0 +1,23 @@
+# Autoscaler: grows the backend from 2 to 6 pods when average CPU use passes 70% of the request,
+# and shrinks it back when load drops. Uses metrics-server, which comes built into k3s.
+# Docs:
+#   https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
+#   https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,12 @@
+# Normal (non-secret) settings for the app, given to containers as environment variables.
+# Replaces the non-secret part of deployment/.env from the Compose setup.
+# Docs: https://kubernetes.io/docs/concepts/configuration/configmap/
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: carepoint-config
+data:
+  APP_ENV: "production"
+  POSTGRES_DB: "carepoint"
+  POSTGRES_USER: "carepoint"
+  CORS_ORIGINS: "http://localhost:8081"
