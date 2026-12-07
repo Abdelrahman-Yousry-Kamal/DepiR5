@@ -168,8 +168,8 @@ Terraform is managed independently. Ansible does not hardcode instance IDs, subn
 
 ### Expected Infrastructure Assumptions
 
-1. **OS**: One **Ubuntu 24.04 LTS** EC2 instance initially (extensible via `[app_servers]` inventory grouping).
-2. **SSH Ingress**: Security group allows TCP `22` strictly from the deployment operator's IP/CIDR.
+1. **OS**: One **Ubuntu 24.04 LTS** EC2 instance initially (extensible by adding hosts under `[carepoint]`).
+2. **SSH Ingress**: AWS Security Group allows TCP `22` strictly from the deployment operator's IP/CIDR (network firewalling is enforced by AWS Security Groups rather than host-level UFW).
 3. **Web Ingress**: Security group allows TCP `80` and `443` publicly (or from an upstream ALB). Internal ports `5432`, `8000`, and `8080` remain closed in the security group.
 4. **Authentication**: Key-pair-based SSH authentication for `ubuntu` (with IAM instance profile attached if pulling from private Amazon ECR).
 5. **Storage**: Sufficient root/EBS volume capacity for Docker images, container logs, and persistent PostgreSQL storage (`postgres_data`).
@@ -209,7 +209,7 @@ ansible --version
    ```bash
    cp ansible/group_vars/all.yml.example ansible/group_vars/all.yml
    ```
-   Replace `postgres_password`, `jwt_secret_key`, registry settings (`registry_type`, `registry_url`, `backend_image`, `frontend_image`, `image_tag`), and `cors_origins`. Encrypt sensitive variables with Ansible Vault:
+   Replace `postgres_password`, `jwt_secret_key`, ECR settings (`aws_region`, `ecr_registry`, `image_tag`), and `cors_origins`. Encrypt sensitive variables with Ansible Vault:
    ```bash
    ansible-vault encrypt ansible/group_vars/all.yml
    ```
@@ -236,10 +236,11 @@ ANSIBLE_CONFIG=./ansible.cfg ansible-playbook playbooks/deploy.yml --ask-vault-p
 ```
 
 Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml):
-1. **`common`**: Updates apt cache, installs prerequisite tools (`curl`, `gnupg`, `ufw`, `acl`, `jq`), optionally sets timezone (`app_timezone`), creates `carepoint` deployment user, and copies SSH keys safely without altering `ubuntu` access.
-2. **`docker`**: Configures Docker's official Ubuntu 24.04 (`noble`) apt repository, installs Docker Engine + `docker-compose-plugin`, enables `docker.service`, grants `carepoint` Docker socket access, and verifies versions.
-3. **`security`**: Configures UFW host firewall carefully (`allow` SSH first, `allow` `80/tcp` and `443/tcp`, `deny` incoming default; leaves `5432`/`8000`/`8080` closed and preserves AWS Security Group boundaries).
-4. **`deployment`**: Validates non-placeholder secrets, creates `/opt/carepoint`, copies `compose.yaml` and `nginx.conf`, templates `.env` (`0600`), authenticates to ECR/Docker Hub, pulls images, brings up `db` until healthy, executes `alembic upgrade head` explicitly once, starts `backend` + `frontend` + `nginx` with `--no-deps --wait`, and checks `/healthz`, `/health`, and `/openapi.json`.
+1. **`common`**: Updates apt cache, installs prerequisite packages (`ca-certificates`, `curl`, `gnupg`, `unzip`), and installs official AWS CLI v2.
+2. **`docker`**: Configures Docker's official Ubuntu apt repository, installs Docker Engine + `docker-compose-plugin`, enables `docker.service`, and adds `ubuntu` to the `docker` group.
+3. **`deployment`**: Validates non-placeholder secrets, creates `/opt/carepoint`, copies `compose.yaml` and `nginx.conf`, templates `.env` (`0600`), authenticates to Amazon ECR via the EC2 IAM instance profile, pulls images, starts `db` (`--wait`), runs `alembic upgrade head` once via `migrate`, starts `backend` + `frontend` + `nginx` (`--no-deps --wait`), and checks `/health` and `/openapi.json`.
+
+*(Firewall rules are managed directly by the Terraform AWS Security Group rather than host-level UFW.)*
 
 ---
 
@@ -257,7 +258,7 @@ Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml):
 
 ### Viewing Logs & Service Status
 
-On the EC2 instance (as `carepoint` or `ubuntu` in `/opt/carepoint`):
+On the EC2 instance (as `ubuntu` in `/opt/carepoint`):
 
 ```bash
 docker compose --env-file deployment/.env -f deployment/compose.yaml ps
@@ -303,5 +304,4 @@ cat carepoint_backup_20261204T120000Z.dump | \
 | Frontend requests go to `localhost:8000` | Image built with non-empty `VITE_API_BASE_URL` | Rebuild with `--build-arg VITE_API_BASE_URL=""` |
 | Browser CORS errors | `CORS_ORIGINS` doesn't match public URL/scheme | Update `cors_origins` (include `https://` when behind TLS/ALB) and re-run `--tags deploy` |
 | `migrate` fails on deployment | Wrong DB credentials or unreachable PostgreSQL | Inspect `docker compose logs db` and verify `POSTGRES_*` matches `DATABASE_URL` |
-| UFW SSH lockout risk | Changing `ssh_allowed_cidrs` incorrectly | Leave `ssh_allowed_cidrs: []` if AWS Security Group already restricts port 22, or verify controller IP is included before running `security` role |
 | `ECR login` fails on EC2 | Missing IAM instance profile permissions | Attach `AmazonEC2ContainerRegistryReadOnly` (or scoped `ecr:GetAuthorizationToken`, `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`) to EC2 role |

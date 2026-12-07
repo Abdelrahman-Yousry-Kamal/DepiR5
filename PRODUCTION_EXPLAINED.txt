@@ -1,0 +1,274 @@
+================================================================================
+CAREPOINT (DepiR5) — PRODUCTION CONTAINERIZATION & DEPLOYMENT EXPLANATION
+================================================================================
+
+This document explains every production-oriented configuration, fix, security
+hardening decision, Compose architecture choice, Ansible automation role,
+Terraform integration contract, and validation check implemented in DepiR5.
+
+--------------------------------------------------------------------------------
+1. PHASE 1 AUDIT — EXISTING PROBLEMS IDENTIFIED & RESOLVED
+--------------------------------------------------------------------------------
+
+Before editing anything, the repository was inspected end-to-end:
+
+- Backend: FastAPI 0.115.6 + Uvicorn 0.34.0 (app.main:app), SQLAlchemy 2.0.36,
+  psycopg[binary] 3.2.3, Alembic 1.14.0, pydantic-settings 2.7.0, PyJWT, Argon2.
+  * Routers all use /api/* prefixes (/api/auth, /api/doctors, /api/appointments,
+    /api/consultations, /api/admin).
+  * Health and OpenAPI routes live at root (/health, /docs, /redoc, /openapi.json).
+  * backend/alembic/env.py overrides alembic.ini's sqlalchemy.url with
+    get_settings().database_url.
+
+- Frontend: React 18 + TypeScript 5.6 + Vite 6 + Tailwind CSS + React Router.
+  * frontend/src/lib/api.ts reads VITE_API_BASE_URL and builds `${API_BASE_URL}${path}`,
+    where every path already begins with /api/.
+  * Problem 1: frontend/src/pages/LandingPage.tsx (line 66) hardcoded a fallback:
+    `${API_BASE_URL || "http://localhost:8000"}/docs` — which leaked a
+    localhost:8000 URL into production builds when VITE_API_BASE_URL was empty.
+  * Problem 2: docker/frontend.Dockerfile defaulted `ARG VITE_API_BASE_URL=http://localhost:8000`,
+    embedding localhost into production JS bundles.
+  * Problem 3: docker/nginx.conf only served static files + /healthz inside the
+    frontend image and had zero reverse-proxy routing for /api/, /docs, or backend.
+  * Problem 4: Root .dockerignore used `.env`, which does not match nested
+    backend/.env or frontend/.env in Docker BuildKit, and did not exclude tests,
+    .ruff_cache, *.tsbuildinfo, ansible/, deployment/, or docs/.
+  * Problem 5: docker/backend.Dockerfile was single-stage, had no HEALTHCHECK,
+    and lacked --proxy-headers handling for reverse-proxied requests.
+
+--------------------------------------------------------------------------------
+2. APPLICATION & BUILD HYGIENE FIXES
+--------------------------------------------------------------------------------
+
+A. Frontend Production URL Fixes
+   - File: frontend/src/pages/LandingPage.tsx
+     Changed `docsUrl` from `${API_BASE_URL || "http://localhost:8000"}/docs`
+     to `${API_BASE_URL}/docs` so same-origin production builds route API Docs
+     links to `/docs` through Nginx without hardcoding localhost.
+   - File: frontend/src/lib/api.ts
+     Added normalization so if `VITE_API_BASE_URL` is configured as `/api`,
+     `apiRequest("/api/...")` strips the duplicate `/api` prefix instead of
+     requesting `/api/api/...`. Leaving `VITE_API_BASE_URL=""` (default) also
+     sends same-origin `/api/...` requests.
+   - File: frontend/.env.example
+     Documented empty `VITE_API_BASE_URL` for Nginx reverse-proxied production vs
+     `http://localhost:8000` for standalone local Vite development.
+
+B. Build Context & Git Exclusions
+   - File: .dockerignore
+     Updated to recursive patterns (`**/.env`, `**/.env.*`, `**/*.env.local`,
+     `**/.venv`, `**/node_modules`, `**/dist`, `**/.ruff_cache`, `**/*.tsbuildinfo`,
+     `backend/tests`, `frontend/src/test`, `ansible`, `deployment`, `docs`).
+     Result: Docker build context transferred only ~134.6 kB; local `.env` files
+     and tests never enter any image layer.
+   - File: .gitignore
+     Added `deployment/.env`, `ansible/inventory/hosts.ini`,
+     `ansible/group_vars/all.yml`, `*.retry`, `.ruff_cache/`, and `*.tsbuildinfo`.
+
+--------------------------------------------------------------------------------
+3. PRODUCTION DOCKER IMAGES
+--------------------------------------------------------------------------------
+
+A. Backend Image — docker/backend.Dockerfile
+   - Multi-stage build on `python:3.12-slim`:
+     * `builder` stage creates an isolated `/opt/venv` and installs
+       `backend/requirements.txt` with `PIP_NO_CACHE_DIR=1`.
+     * `runtime` stage copies `/opt/venv`, `backend/alembic.ini`, `backend/alembic`,
+       and `backend/app` (excluding `tests/`, `.env`, local `.venv`, caches).
+   - Non-root execution:
+     * Creates `appgroup` (GID 10001) and `appuser` (UID 10001, nologin shell).
+     * Application code is owned by `root:appgroup` (read/execute only for appuser);
+       only `/app/storage_tmp` is owned by `appuser:appgroup`.
+   - Runtime command & health check:
+     * Exposes port `8000`.
+     * `HEALTHCHECK` probes `http://127.0.0.1:8000/health` via Python `urllib.request`
+       (which returns non-zero on HTTP 503 when PostgreSQL is unavailable).
+     * Starts `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips *`
+       so real client IPs and HTTPS scheme from Nginx/ALB are respected.
+   - Safe migration design:
+     * `CMD` only runs Uvicorn (not `alembic upgrade head`). This prevents race
+       conditions when scaling multiple `backend` replicas.
+
+B. Frontend Image — docker/frontend.Dockerfile & docker/frontend.nginx.conf
+   - Multi-stage build:
+     * `builder` stage (`node:24-alpine`) defaults `ARG VITE_API_BASE_URL=""`,
+       runs `npm ci`, and executes `npm run build` (`tsc -b && vite build`).
+     * `runtime` stage uses `nginxinc/nginx-unprivileged:1.27-alpine` running
+       strictly as non-root `nginx` (UID 101) on port `8080`.
+   - Static serving config (`docker/frontend.nginx.conf`):
+     * `server_tokens off;`
+     * Gzip compression enabled for text, CSS, JS, JSON, SVG.
+     * `/assets/` cached for 1 year with `Cache-Control: public, immutable`.
+     * `/index.html` served with `no-store, no-cache, must-revalidate` so new
+       deployments take effect immediately.
+     * SPA fallback: `try_files $uri $uri/ /index.html;`.
+     * Health endpoint `/healthz` returning `200 ok` and `HEALTHCHECK` using `wget`.
+
+C. Public Reverse Proxy — docker/nginx.conf
+   - Entry-point proxy listening on port `80` (`server_tokens off`, `10m` max upload).
+   - Dynamic Docker DNS re-resolution:
+     * `resolver 127.0.0.11 valid=10s ipv6=off;` with `$backend_upstream` and
+       `$frontend_upstream` variables. Reason: static `upstream` blocks in open-source
+       Nginx cache container IPs forever at startup, causing 502 errors if `backend`
+       or `frontend` is recreated with a new IP during a deployment update.
+   - Proxy routing:
+     * `/healthz` -> Nginx liveness (`200 ok`).
+     * `/health` and `/api/health` -> FastAPI `/health`.
+     * `/docs`, `/api/docs`, `/redoc`, `/api/redoc`, `/openapi.json`,
+       `/api/openapi.json` -> FastAPI OpenAPI / Swagger / ReDoc endpoints so Swagger UI
+       retrieves `/openapi.json` cleanly through Nginx.
+     * `/api/` -> `http://backend:8000` (preserving `/api/...` prefix and query strings).
+     * `/` -> `http://frontend:8080` (forwarding SPA routes to frontend static server).
+   - Proxy headers & timeouts:
+     * Sets `Host`, `X-Real-IP`, `X-Forwarded-For`, and `X-Forwarded-Proto` via a
+       `map` block that preserves upstream ALB `https` headers or falls back to `$scheme`.
+     * Timeouts: `proxy_connect_timeout 10s`, `proxy_send_timeout 60s`,
+       `proxy_read_timeout 60s`.
+   - Security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
+     `Referrer-Policy: strict-origin-when-cross-origin`.
+   - Includes a commented TLS/HTTPS `443` server block for future direct cert termination.
+
+--------------------------------------------------------------------------------
+4. DOCKER COMPOSE PRODUCTION STACK (deployment/)
+--------------------------------------------------------------------------------
+
+Files created:
+- deployment/compose.yaml       (Production/staging runtime — pulls images, no builds)
+- deployment/compose.local.yaml (Mode A local build override — keeps source builds
+                                 separate from EC2 production deployments)
+- deployment/.env.example       (Documented environment variable template)
+
+Services & Hardening in deployment/compose.yaml:
+1. `db` (`postgres:16-alpine`):
+   - Persists data in named Docker volume `postgres_data:/var/lib/postgresql/data`.
+   - Healthcheck runs `pg_isready` against configured `POSTGRES_USER` and `POSTGRES_DB`.
+   - Attached ONLY to `db_net` (`internal: true`). Zero host ports published.
+   - Restart policy: `unless-stopped`; `no-new-privileges:true`; CPU 1.0 / RAM 512M.
+
+2. `migrate` (`${BACKEND_IMAGE}:${IMAGE_TAG}`):
+   - Executes `alembic upgrade head` with `restart: "no"`, `depends_on: db (service_healthy)`.
+   - Attached ONLY to `db_net`. Hardened with `cap_drop: [ALL]`, `read_only: true`,
+     `tmpfs: [/tmp]`, `no-new-privileges:true`.
+   - Runs as a single process once per deployment (not inside API replicas).
+
+3. `backend` (`${BACKEND_IMAGE}:${IMAGE_TAG}`):
+   - Waits for `db (service_healthy)` and `migrate (service_completed_successfully)`.
+   - Requires `DATABASE_URL`, `JWT_SECRET_KEY`, and `CORS_ORIGINS` (`:?` fail-fast
+     interpolation prevents silently booting with dev fallbacks).
+   - Attached ONLY to `backend_net` (`internal: true`) and `db_net` (`internal: true`).
+     Zero host ports published.
+   - Hardened with `cap_drop: [ALL]`, `read_only: true`, `no-new-privileges:true`,
+     `tmpfs` on `/tmp` and `/app/storage_tmp` (UID/GID 10001), CPU 1.0 / RAM 512M.
+   - Restart policy: `unless-stopped`.
+
+4. `frontend` (`${FRONTEND_IMAGE}:${IMAGE_TAG}`):
+   - Attached ONLY to `frontend_net` (`internal: true`). Zero host ports published.
+   - Hardened with `cap_drop: [ALL]`, `read_only: true`, `no-new-privileges:true`,
+     `tmpfs` on `/tmp` and `/var/cache/nginx` (UID/GID 101), CPU 0.5 / RAM 128M.
+   - Restart policy: `unless-stopped`.
+
+5. `nginx` (`${NGINX_IMAGE:-nginx:1.27-alpine}`):
+   - ONLY service publishing host port (`${HTTP_PORT:-80}:80`).
+   - Mounts `${NGINX_CONF_PATH:-../docker/nginx.conf}` read-only (`:ro`).
+   - Waits for `frontend (service_healthy)` and `backend (service_healthy)`.
+   - Bridges `public`, `frontend_net`, and `backend_net` (cannot reach `db_net`).
+   - Restart policy: `unless-stopped`; `no-new-privileges:true`; CPU 0.5 / RAM 128M.
+
+Least-Privilege Network Matrix:
+- `public`:       nginx only
+- `frontend_net`: nginx <-> frontend (internal: true -> frontend cannot reach backend/db/internet)
+- `backend_net`:  nginx <-> backend  (internal: true -> isolated from frontend and internet)
+- `db_net`:       backend/migrate <-> db (internal: true -> nginx & frontend cannot reach db)
+
+Important Compose Migration Behavior Observed & Handled:
+- Running `docker compose up -d` normally without `--no-deps` when `backend` depends
+  on exited `migrate` re-runs the exited `migrate` container in Docker Compose v5.4.0.
+- Therefore, scaling (`--scale backend=2`) and production Ansible rollouts use:
+  1) `up -d db` (wait healthy)
+  2) `run --rm --no-deps migrate` (runs `alembic upgrade head` explicitly ONCE)
+  3) `up -d --no-deps --wait backend frontend` and `up -d --no-deps --remove-orphans --wait nginx`
+
+--------------------------------------------------------------------------------
+5. ANSIBLE AUTOMATION & TERRAFORM INTEGRATION (ansible/)
+--------------------------------------------------------------------------------
+
+Files created (simplified for Ubuntu 24.04 EC2 + Amazon ECR):
+- ansible/ansible.cfg
+- ansible/inventory/hosts.ini.example
+- ansible/group_vars/all.yml.example
+- ansible/playbooks/deploy.yml (uses static `roles:` so `--tags` propagate properly)
+- ansible/roles/common/tasks/main.yml
+- ansible/roles/docker/tasks/main.yml
+- ansible/roles/deployment/{tasks/main.yml,handlers/main.yml,templates/env.j2}
+
+What each role does for Ubuntu 24.04 EC2:
+- `common`: Updates apt cache (cache_valid_time=3600), installs prerequisites
+  (`ca-certificates`, `curl`, `gnupg`, `unzip`), and installs official AWS CLI v2
+  (since the `awscli` apt package is not shipped in Ubuntu 24.04 repositories).
+- `docker`: Installs Docker official GPG key and apt repo for Ubuntu (`noble`),
+  installs `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`,
+  `docker-compose-plugin`, enables `docker` service, adds `ubuntu` to `docker`
+  group, and resets SSH connection when changed.
+- `deployment`: Guards against `CHANGE_ME` placeholder secrets, creates
+  `/opt/carepoint` owned by `ubuntu`, copies `compose.yaml` & `nginx.conf`
+  (triggering `Reload Carepoint Nginx` handler), templates `.env` (`mode: 0600`,
+  `no_log: true`), authenticates to Amazon ECR via `aws ecr get-login-password`,
+  pulls images, starts `db --wait`, runs `migrate` once (`--rm --no-deps`),
+  starts `backend`/`frontend`/`nginx` with `--no-deps --wait`, and checks
+  `/health` and `/openapi.json`.
+- Firewalling: Delegated entirely to the Terraform AWS Security Group (no UFW
+  host firewall role).
+
+Terraform Contract (documented in docs/deployment.md):
+- Consumes `ec2_public_ip`/`dns`, `ec2_private_ip`, `ssh_username` (`ubuntu`),
+  `ssh_private_key_path`, `app_env`, `public_hostname`, `aws_region`, and ECR URLs
+  via `hosts.ini` and `group_vars/all.yml`. Never hardcodes IPs, subnets, or keys.
+
+--------------------------------------------------------------------------------
+6. DOCUMENTATION & REPOSITORY
+--------------------------------------------------------------------------------
+
+- Created `docs/deployment.md` covering Mode A/B deployments, ECR & Docker Hub
+  image workflows, Terraform outputs & infra contract, Ansible setup/Vault/tags,
+  day-2 log viewing, restarting, PostgreSQL pg_dump/pg_restore backups, and
+  troubleshooting (including WSL `/mnt/*` `ANSIBLE_CONFIG` behavior).
+- Updated `README.md` with production image build & local Compose instructions and
+  a link to `docs/deployment.md`.
+- Initialized Git and pushed to new private GitHub repository:
+  https://github.com/Abdelrahman-Yousry-Kamal/DepiR5 (branch `main`).
+
+--------------------------------------------------------------------------------
+7. VERIFIED TEST RESULTS & KNOWN LIMITATIONS
+--------------------------------------------------------------------------------
+
+Verified Passing:
+- Frontend `tsc --noEmit` & Vitest: 5/5 tests passed after all edits.
+- Docker image builds: `carepoint-backend` & `carepoint-frontend` built cleanly.
+- Compose validation: `compose.yaml` alone & `compose.yaml + compose.local.yaml` valid.
+- Container hardening: verified `backend` UID 10001 (`appuser`), `frontend` UID 101
+  (`nginx`), no `.env` or `tests/` in backend, no `localhost:8000` or secrets in
+  built frontend JS assets, only port 80 published.
+- Network isolation: verified inside containers that `frontend` cannot reach `backend:8000`
+  or `db:5432`, and `nginx` cannot reach `db:5432`.
+- Reverse proxy & E2E: HTTP 200 on `/healthz`, `/health`, `/api/health`, `/`,
+  `/patient/dashboard` (SPA fallback), `/docs`, `/api/docs`, `/redoc`, `/openapi.json`
+  (openapi 3.1.0, 29 paths), `/api/openapi.json`, `POST /api/auth/register` (201),
+  `GET /api/auth/me` (200), `GET /api/doctors` (0 clean / 4 seeded).
+- Persistence, restart, dynamic DNS & once-per-deploy migrations:
+  * Registered user login survived `docker compose down` + `up -d` on `postgres_data`.
+  * `RestartCount` incremented `0 -> 1` and `/health` recovered after terminating PID 1.
+  * Recreating `backend` alone kept routing through `nginx` without restarting `nginx`.
+  * Mode B `run --rm --no-deps migrate` applied `af4f9369e0d2`; scaling `backend=2`
+    with `--no-deps` did not re-run `migrate`.
+- Ansible validation (WSL ansible-core 2.16.3 + ephemeral Ubuntu 24.04 SSH container):
+  * `--syntax-check` passed on simplified `playbooks/deploy.yml`.
+  * `common` role Pass 1 and Pass 2 idempotency (`changed=0`) verified on Ubuntu 24.04.
+  * Placeholder secret guard (`CHANGE_ME`) rejected unconfigured defaults.
+  * `deployment` file transfer (`compose.yaml`, `nginx.conf`, `.env` 0600) verified
+    for Pass 1 and Pass 2 idempotency (`changed=0`).
+
+Untested / Requires Real AWS Infrastructure:
+- `docker` role (`systemd` `docker.service`), Amazon ECR IAM auth/pull, and live
+  EC2 deployment were NOT executed on real AWS EC2 instances (not provisioned in
+  this environment).
+================================================================================
