@@ -1,20 +1,13 @@
 ---
-- name: Deploy Carepoint Telemedicine Platform
+- name: Deploy Carepoint on Ubuntu 24.04 EC2
   hosts: carepoint
   become: true
   gather_facts: true
 
   roles:
     - role: common
-      tags:
-        - common
+      tags: [common]
     - role: docker
-      tags:
-        - docker
-    - role: security
-      tags:
-        - security
+      tags: [docker]
     - role: deployment
-      tags:
-        - deploy
-        - deployment
+      tags: [deploy]

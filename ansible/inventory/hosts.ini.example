@@ -1,16 +1,8 @@
-# Example Ansible inventory for Terraform-provisioned Ubuntu 24.04 EC2 instance(s).
-# Copy this file to ansible/inventory/hosts.ini and populate from Terraform outputs.
-# Never commit real server IP addresses or private key paths to version control.
+# Copy to ansible/inventory/hosts.ini and populate from Terraform outputs.
+# Never commit real IP addresses or private key paths.
 
-[app_servers]
-carepoint-app-1 ansible_host=<EC2_PUBLIC_IP_OR_DNS> private_ip=<EC2_PRIVATE_IP> ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/<KEY_NAME>.pem
-
-# Extensible multi-instance example (for future horizontal scaling):
-# carepoint-app-2 ansible_host=<EC2_PUBLIC_IP_2> private_ip=<EC2_PRIVATE_IP_2> ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/<KEY_NAME>.pem
-
-[carepoint:children]
-app_servers
+[carepoint]
+carepoint-prod ansible_host=<EC2_PUBLIC_IP_OR_DNS> private_ip=<EC2_PRIVATE_IP> ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/<KEY_NAME>.pem
 
 [carepoint:vars]
-app_env=production
 public_hostname=<APP_PUBLIC_HOSTNAME_OR_IP>
