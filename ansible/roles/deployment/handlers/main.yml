@@ -7,7 +7,5 @@
       docker compose --env-file deployment/.env -f deployment/compose.yaml exec -T nginx nginx -s reload
     fi
   args:
-    chdir: "{{ app_deploy_dir }}"
+    chdir: /opt/carepoint
     executable: /bin/bash
-  become: true
-  become_user: "{{ deploy_user }}"
