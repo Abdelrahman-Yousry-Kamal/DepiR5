@@ -1,8 +1,3 @@
-# The React frontend (static files served by Nginx inside the image) behind one Service.
-# Replaces the "frontend" service from the Compose setup.
-# Docs:
-#   Deployment: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
-#   Service:    https://kubernetes.io/docs/concepts/services-networking/service/
 apiVersion: apps/v1
 kind: Deployment
 metadata:

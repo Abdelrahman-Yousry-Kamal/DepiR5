@@ -1,13 +1,3 @@
-# PostgreSQL database with a persistent volume, so data survives pod restarts.
-# Replaces the "db" service and the "postgres_data" volume from the Compose setup.
-# Docs:
-#   StatefulSet:        https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
-#   Persistent volumes: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
-#   k3s storage:        https://docs.k3s.io/add-ons/storage
-#   Service:            https://kubernetes.io/docs/concepts/services-networking/service/
-#   Postgres image:     https://hub.docker.com/_/postgres
-
-# The Service gives the database a stable name, "postgres", that other pods connect to.
 apiVersion: v1
 kind: Service
 metadata:
