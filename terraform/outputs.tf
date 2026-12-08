@@ -37,19 +37,6 @@ output "aws_region" {
   value = var.aws_region
 }
 
-output "ecr_registry_url" {
-  description = "Registry url for docker login (registry_url in ansible)"
-  value       = "${aws_ecr_repository.backend.registry_id}.dkr.ecr.${var.aws_region}.amazonaws.com"
-}
-
-output "ecr_backend_repo_url" {
-  value = aws_ecr_repository.backend.repository_url
-}
-
-output "ecr_frontend_repo_url" {
-  value = aws_ecr_repository.frontend.repository_url
-}
-
 output "ssh_command" {
   value = "ssh -i ${var.ssh_private_key_path} ubuntu@${aws_eip.app.public_ip}"
 }
