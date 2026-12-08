@@ -1,0 +1,185 @@
+---
+- name: Assert required deployment variables are configured
+  ansible.builtin.assert:
+    that:
+      - ecr_registry is defined
+      - "'<AWS_ACCOUNT_ID>' not in ecr_registry"
+      - postgres_password is defined
+      - postgres_password != 'CHANGE_ME_STRONG_DB_PASSWORD'
+      - jwt_secret_key is defined
+      - jwt_secret_key != 'CHANGE_ME_REPLACE_WITH_AT_LEAST_32_CHAR_RANDOM_SECRET'
+    fail_msg: >-
+      Configure real values in ansible/group_vars/all.yml before deploying
+      (see ansible/group_vars/all.yml.example).
+
+- name: Ensure Kubernetes manifests directory exists
+  ansible.builtin.file:
+    path: /opt/carepoint/k8s
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check if ECR pull secret exists in cluster
+  ansible.builtin.command: "kubectl get secret ecr-regcred -n {{ k8s_namespace | default('default') }}"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: ecr_secret_check
+  failed_when: false
+  changed_when: false
+
+- name: Create or refresh ECR pull secret via EC2 IAM role
+  ansible.builtin.command: /usr/local/bin/refresh-ecr-secret.sh
+  when: ecr_secret_check.rc != 0 or (force_ecr_refresh | default(false) | bool)
+
+- name: Render templated Kubernetes manifests
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/opt/carepoint/k8s/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: "01-configmap.yaml.j2", dest: "01-configmap.yaml" }
+    - { src: "04-db-setup-job.yaml.j2", dest: "04-db-setup-job.yaml" }
+    - { src: "05-backend.yaml.j2", dest: "05-backend.yaml" }
+    - { src: "06-frontend.yaml.j2", dest: "06-frontend.yaml" }
+  register: rendered_k8s_templates
+
+- name: Copy static Kubernetes manifests
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../k8s/{{ item }}"
+    dest: "/opt/carepoint/k8s/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - 03-postgres.yaml
+    - 07-ingress.yaml
+    - 08-hpa.yaml
+
+- name: Create or update carepoint-secrets Kubernetes Secret
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kubectl create secret generic carepoint-secrets \
+      --namespace "{{ k8s_namespace | default('default') }}" \
+      --from-literal=POSTGRES_PASSWORD="{{ postgres_password }}" \
+      --from-literal=DATABASE_URL="{{ k8s_database_url | default('postgresql+psycopg://' ~ postgres_user ~ ':' ~ postgres_password ~ '@postgres:5432/' ~ postgres_db) }}" \
+      --from-literal=JWT_SECRET_KEY="{{ jwt_secret_key }}" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  no_log: true
+  register: k8s_secret_apply
+  changed_when: "'created' in k8s_secret_apply.stdout or 'configured' in k8s_secret_apply.stdout"
+
+- name: Apply ConfigMap
+  ansible.builtin.command: "kubectl apply -n {{ k8s_namespace | default('default') }} -f /opt/carepoint/k8s/01-configmap.yaml"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: k8s_configmap_apply
+  changed_when: "'created' in k8s_configmap_apply.stdout or 'configured' in k8s_configmap_apply.stdout"
+
+- name: Check PostgreSQL manifest drift
+  ansible.builtin.command: "kubectl diff -n {{ k8s_namespace | default('default') }} -f /opt/carepoint/k8s/03-postgres.yaml"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: postgres_diff
+  failed_when: postgres_diff.rc > 1
+  changed_when: false
+
+- name: Apply PostgreSQL StatefulSet when changed
+  ansible.builtin.command: "kubectl apply -n {{ k8s_namespace | default('default') }} -f /opt/carepoint/k8s/03-postgres.yaml"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  when: postgres_diff.rc == 1
+  register: k8s_postgres_apply
+  changed_when: "'created' in k8s_postgres_apply.stdout or 'configured' in k8s_postgres_apply.stdout"
+
+- name: Wait for PostgreSQL StatefulSet to become Ready
+  ansible.builtin.command: "kubectl rollout status statefulset/postgres -n {{ k8s_namespace | default('default') }} --timeout=180s"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Check existing db-setup Job status
+  ansible.builtin.command: "kubectl get job db-setup -n {{ k8s_namespace | default('default') }} -o jsonpath='{.status.succeeded}'"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: db_job_succeeded
+  failed_when: false
+  changed_when: false
+
+- name: Run database migration Job when needed
+  when: >-
+    db_job_succeeded.rc != 0
+    or db_job_succeeded.stdout != '1'
+    or (rendered_k8s_templates.results | selectattr('item.dest', 'equalto', '04-db-setup-job.yaml') | first).changed
+    or k8s_secret_apply.changed
+  block:
+    - name: Delete prior db-setup Job before re-running
+      ansible.builtin.command: "kubectl delete job db-setup -n {{ k8s_namespace | default('default') }} --ignore-not-found"
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+    - name: Apply db-setup migration Job
+      ansible.builtin.command: "kubectl apply -n {{ k8s_namespace | default('default') }} -f /opt/carepoint/k8s/04-db-setup-job.yaml"
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+    - name: Wait for db-setup migration Job to complete
+      ansible.builtin.command: "kubectl wait --for=condition=complete job/db-setup -n {{ k8s_namespace | default('default') }} --timeout=180s"
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      changed_when: false
+
+- name: Apply backend, frontend, Ingress, and HPA manifests
+  ansible.builtin.command: "kubectl apply -n {{ k8s_namespace | default('default') }} -f /opt/carepoint/k8s/{{ item }}"
+  loop:
+    - 05-backend.yaml
+    - 06-frontend.yaml
+    - 07-ingress.yaml
+    - 08-hpa.yaml
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: k8s_app_apply
+  changed_when: "'created' in k8s_app_apply.stdout or 'configured' in k8s_app_apply.stdout"
+
+- name: Wait for backend and frontend Deployments to roll out
+  ansible.builtin.command: "kubectl rollout status {{ item }} -n {{ k8s_namespace | default('default') }} --timeout=180s"
+  loop:
+    - deployment/backend
+    - deployment/frontend
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Run database demo seed script when enabled
+  ansible.builtin.command: "kubectl exec -n {{ k8s_namespace | default('default') }} deployment/backend -- python -m app.seed"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: seed_result
+  changed_when: "'Seed data already present' not in seed_result.stdout"
+  when: seed_demo_data | default(false) | bool
+
+- name: Verify local HTTP endpoints through Traefik Ingress
+  ansible.builtin.uri:
+    url: "http://127.0.0.1{{ item }}"
+    status_code: 200
+  loop:
+    - /
+    - /health
+    - /openapi.json
+  register: k8s_http_check
+  until: k8s_http_check.status == 200
+  retries: 12
+  delay: 5
+
+- name: Check HorizontalPodAutoscaler status
+  ansible.builtin.command: "kubectl get hpa -n {{ k8s_namespace | default('default') }}"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: hpa_status
+  changed_when: false

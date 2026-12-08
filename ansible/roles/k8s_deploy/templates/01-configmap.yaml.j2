@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: carepoint-config
+data:
+  APP_ENV: "{{ app_env }}"
+  POSTGRES_DB: "{{ postgres_db }}"
+  POSTGRES_USER: "{{ postgres_user }}"
+  CORS_ORIGINS: "{{ cors_origins }}"

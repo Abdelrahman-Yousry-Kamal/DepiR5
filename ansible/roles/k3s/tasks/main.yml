@@ -1,0 +1,94 @@
+---
+- name: Check if k3s is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_binary
+
+- name: Install k3s lightweight Kubernetes
+  when: not k3s_binary.stat.exists
+  ansible.builtin.shell: >
+    curl -sfL https://get.k3s.io |
+    INSTALL_K3S_EXEC="server --write-kubeconfig-mode 0644 --kubelet-arg=fail-swap-on=false"
+    sh -
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: Ensure k3s service is enabled and running
+  ansible.builtin.systemd:
+    name: k3s
+    enabled: true
+    state: started
+
+- name: Ensure ubuntu user kubeconfig directory exists
+  ansible.builtin.file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0700"
+
+- name: Copy k3s kubeconfig for ubuntu user
+  ansible.builtin.copy:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: /home/ubuntu/.kube/config
+    remote_src: true
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+- name: Wait for k3s node to be Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=180s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Wait for k3s core components in kube-system
+  ansible.builtin.command: >
+    kubectl -n kube-system rollout status {{ item }} --timeout=180s
+  loop:
+    - deployment/coredns
+    - deployment/local-path-provisioner
+    - deployment/metrics-server
+    - deployment/traefik
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: k3s_core_rollout
+  until: k3s_core_rollout.rc == 0
+  retries: 12
+  delay: 10
+  changed_when: false
+
+- name: Install ECR token refresh helper script
+  ansible.builtin.template:
+    src: refresh-ecr-secret.sh.j2
+    dest: /usr/local/bin/refresh-ecr-secret.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install ECR refresh systemd service
+  ansible.builtin.template:
+    src: carepoint-ecr-refresh.service.j2
+    dest: /etc/systemd/system/carepoint-ecr-refresh.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd daemon
+
+- name: Install ECR refresh systemd timer
+  ansible.builtin.template:
+    src: carepoint-ecr-refresh.timer.j2
+    dest: /etc/systemd/system/carepoint-ecr-refresh.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd daemon
+
+- name: Flush handlers before enabling ECR refresh timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start ECR refresh timer
+  ansible.builtin.systemd:
+    name: carepoint-ecr-refresh.timer
+    enabled: true
+    state: started

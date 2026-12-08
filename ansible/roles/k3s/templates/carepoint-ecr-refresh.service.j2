@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Kubernetes ECR imagePullSecret for Carepoint
+After=k3s.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/refresh-ecr-secret.sh

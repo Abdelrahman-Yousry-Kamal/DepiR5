@@ -8,8 +8,9 @@ environment       = "production"
 instance_type    = "t3.small"
 root_volume_size = 20
 
-# AWS Academy learner lab gives this profile, we can't create our own role there
-instance_profile_name = "LabInstanceProfile"
+# Use an existing profile only in Learner Labs ("LabInstanceProfile").
+# Leave empty on normal AWS accounts so Terraform creates a scoped ECR-pull profile.
+instance_profile_name = ""
 
 # create the key with: ssh-keygen -t ed25519 -f ~/.ssh/carepoint
 ssh_public_key_path  = "~/.ssh/carepoint.pub"

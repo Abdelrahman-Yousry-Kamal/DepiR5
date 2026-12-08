@@ -45,13 +45,23 @@ spec:
                 secretKeyRef:
                   name: carepoint-secrets
                   key: POSTGRES_PASSWORD
-            # Keep the database files in a subfolder of the volume.
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
-  # Creates a 1 GiB volume for the database. k3s stores it on the node with its built-in "local-path" storage.
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -60,4 +70,4 @@ spec:
         storageClassName: local-path
         resources:
           requests:
-            storage: 1Gi
+            storage: 5Gi

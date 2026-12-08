@@ -17,5 +17,10 @@ cors_origins: "http://{{ public_hostname }}"
 postgres_db: "carepoint"
 postgres_user: "carepoint"
 postgres_password: "CHANGE_ME_STRONG_DB_PASSWORD"
+# Compose uses service host "db"; k3s Kubernetes uses service host "postgres".
 database_url: "postgresql+psycopg://{{ postgres_user }}:{{ postgres_password }}@db:5432/{{ postgres_db }}"
+k8s_database_url: "postgresql+psycopg://{{ postgres_user }}:{{ postgres_password }}@postgres:5432/{{ postgres_db }}"
 jwt_secret_key: "CHANGE_ME_REPLACE_WITH_AT_LEAST_32_CHAR_RANDOM_SECRET"
+
+# Set true only for demo/staging environments to populate sample doctors/patients.
+seed_demo_data: false

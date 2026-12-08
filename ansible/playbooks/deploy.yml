@@ -1,13 +1,19 @@
 ---
-- name: Deploy Carepoint on Ubuntu 24.04 EC2
+- name: Deploy Carepoint on Ubuntu 24.04 EC2 with k3s Kubernetes
   hosts: carepoint
   become: true
   gather_facts: true
 
+  pre_tasks:
+    - name: Load deployment variables
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../group_vars/all.yml"
+      tags: [always]
+
   roles:
     - role: common
       tags: [common]
-    - role: docker
-      tags: [docker]
-    - role: deployment
+    - role: k3s
+      tags: [k3s]
+    - role: k8s_deploy
       tags: [deploy]
