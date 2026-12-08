@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: carepoint-config
+data:
+  APP_ENV: "production"
+  POSTGRES_DB: "carepoint"
+  POSTGRES_USER: "carepoint"
+  CORS_ORIGINS: "http://localhost:8081"
