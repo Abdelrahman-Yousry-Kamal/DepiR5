@@ -30,6 +30,7 @@
       - docker-compose-plugin
     state: present
     update_cache: true
+    lock_timeout: 120
 
 - name: Ensure Docker service is started and enabled
   ansible.builtin.service:
