@@ -47,4 +47,3 @@
 
 - name: Reset SSH connection so docker group takes effect
   ansible.builtin.meta: reset_connection
-  when: docker_group_update.changed
