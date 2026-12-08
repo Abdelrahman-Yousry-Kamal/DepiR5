@@ -25,11 +25,11 @@ resource "aws_instance" "app" {
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.app.id]
   key_name               = aws_key_pair.deployer.key_name
-  iam_instance_profile   = var.instance_profile_name
+  iam_instance_profile   = var.instance_profile_name != "" ? var.instance_profile_name : null
 
   root_block_device {
     volume_size = var.root_volume_size
-    volume_type = "gp3"
+    volume_type = "gp2"
     encrypted   = true
   }
 
