@@ -192,7 +192,7 @@ Important Compose Migration Behavior Observed & Handled:
 5. ANSIBLE AUTOMATION & TERRAFORM INTEGRATION (ansible/)
 --------------------------------------------------------------------------------
 
-Files created (simplified for Ubuntu 24.04 EC2 + Amazon ECR):
+Files created (adapted on cloud-labs-deploy for Ubuntu 24.04 EC2 without ECR):
 - ansible/ansible.cfg
 - ansible/inventory/hosts.ini.example
 - ansible/group_vars/all.yml.example
@@ -202,9 +202,8 @@ Files created (simplified for Ubuntu 24.04 EC2 + Amazon ECR):
 - ansible/roles/deployment/{tasks/main.yml,handlers/main.yml,templates/env.j2}
 
 What each role does for Ubuntu 24.04 EC2:
-- `common`: Updates apt cache (cache_valid_time=3600), installs prerequisites
-  (`ca-certificates`, `curl`, `gnupg`, `unzip`), and installs official AWS CLI v2
-  (since the `awscli` apt package is not shipped in Ubuntu 24.04 repositories).
+- `common`: Updates apt cache (cache_valid_time=3600, lock_timeout=120) and installs
+  prerequisites (`ca-certificates`, `curl`, `gnupg`).
 - `docker`: Installs Docker official GPG key and apt repo for Ubuntu (`noble`),
   installs `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`,
   `docker-compose-plugin`, enables `docker` service, adds `ubuntu` to `docker`
@@ -212,10 +211,13 @@ What each role does for Ubuntu 24.04 EC2:
 - `deployment`: Guards against `CHANGE_ME` placeholder secrets, creates
   `/opt/carepoint` owned by `ubuntu`, copies `compose.yaml` & `nginx.conf`
   (triggering `Reload Carepoint Nginx` handler), templates `.env` (`mode: 0600`,
-  `no_log: true`), authenticates to Amazon ECR via `aws ecr get-login-password`,
-  pulls images, starts `db --wait`, runs `migrate` once (`--rm --no-deps`),
-  starts `backend`/`frontend`/`nginx` with `--no-deps --wait`, and checks
-  `/health` and `/openapi.json`.
+  `no_log: true`), transfers `carepoint-images.tar.gz` and runs `docker load`
+  when changed, pulls `db` & `nginx` base images, starts `db --wait`, runs
+  `migrate` once (`--rm --no-deps`), starts `backend`/`frontend`/`nginx` with
+  `--no-deps --wait`, and checks `/`, `/health`, and `/openapi.json`.
+- Terraform (cloud-labs-deploy): Uses `gp2` EBS root volume, omits
+  `iam_instance_profile` when empty, removes `ecr.tf` / ECR outputs to satisfy
+  Cloud Labs `lab_policy`, and writes `ansible/inventory/hosts.ini` cleanly.
 - Firewalling: Delegated entirely to the Terraform AWS Security Group (no UFW
   host firewall role).
 
