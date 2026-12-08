@@ -58,12 +58,11 @@ variable "ssh_private_key_path" {
   default     = "~/.ssh/carepoint"
 }
 
-# the learner lab doesn't allow creating iam roles,
-# it gives us LabInstanceProfile (LabRole) that can already pull from ECR
+# Cloud Labs denies iam:PassRole, so leave empty unless using a lab that permits it
 variable "instance_profile_name" {
-  description = "Existing instance profile attached to the EC2"
+  description = "Optional existing instance profile attached to the EC2 (empty omits it)"
   type        = string
-  default     = "LabInstanceProfile"
+  default     = ""
 }
 
 # no default on purpose, terraform will ask for it if it's not in terraform.tfvars
