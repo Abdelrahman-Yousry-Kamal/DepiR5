@@ -178,7 +178,7 @@ Terraform is managed independently. Ansible does not hardcode instance IDs, subn
 
 ### Provisioning with Terraform
 
-The code lives in [terraform/](../terraform/). It creates a VPC with one public subnet, the security group, the EC2 instance (Ubuntu 24.04 + Elastic IP), and the two ECR repositories. It doesn't create IAM resources: the AWS Academy Learner Lab blocks `iam:CreateRole`, so the instance gets the lab's existing `LabInstanceProfile` (variable `instance_profile_name`), which can already pull from ECR. After `apply` it writes `ansible/inventory/hosts.ini` for you.
+The code lives in [terraform/](../terraform/). It creates a VPC with one public subnet, the security group, and the EC2 instance (Ubuntu 24.04 + `gp2` root EBS + Elastic IP). Because Cloud Labs restricts `iam:PassRole` and `ecr:*`, `instance_profile_name` defaults to empty (`""`) and pre-built images are shipped via Ansible image archive transfer (`docker save` -> `docker load`) instead of ECR. After `apply`, Terraform writes `ansible/inventory/hosts.ini` automatically.
 
 Learner Lab credentials are temporary: start the lab, open **AWS Details → AWS CLI**, and copy the block (including `aws_session_token`) into `~/.aws/credentials` at the start of every session.
 
@@ -227,7 +227,7 @@ ansible --version
    ```bash
    cp ansible/group_vars/all.yml.example ansible/group_vars/all.yml
    ```
-   Replace `postgres_password`, `jwt_secret_key`, ECR settings (`aws_region`, `ecr_registry`, `image_tag`), and `cors_origins`. Encrypt sensitive variables with Ansible Vault:
+   Replace `postgres_password`, `jwt_secret_key`, and `cors_origins` (and export local Docker images to `deployment/.images/carepoint-images.tar.gz`). Encrypt sensitive variables with Ansible Vault:
    ```bash
    ansible-vault encrypt ansible/group_vars/all.yml
    ```
@@ -254,9 +254,9 @@ ANSIBLE_CONFIG=./ansible.cfg ansible-playbook playbooks/deploy.yml --ask-vault-p
 ```
 
 Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml):
-1. **`common`**: Updates apt cache, installs prerequisite packages (`ca-certificates`, `curl`, `gnupg`, `unzip`), and installs official AWS CLI v2.
+1. **`common`**: Updates apt cache and installs prerequisite packages (`ca-certificates`, `curl`, `gnupg`) with dpkg lock retry tolerance.
 2. **`docker`**: Configures Docker's official Ubuntu apt repository, installs Docker Engine + `docker-compose-plugin`, enables `docker.service`, and adds `ubuntu` to the `docker` group.
-3. **`deployment`**: Validates non-placeholder secrets, creates `/opt/carepoint`, copies `compose.yaml` and `nginx.conf`, templates `.env` (`0600`), authenticates to Amazon ECR via the EC2 IAM instance profile, pulls images, starts `db` (`--wait`), runs `alembic upgrade head` once via `migrate`, starts `backend` + `frontend` + `nginx` (`--no-deps --wait`), and checks `/health` and `/openapi.json`.
+3. **`deployment`**: Validates non-placeholder secrets, creates `/opt/carepoint`, copies `compose.yaml` and `nginx.conf`, templates `.env` (`0600`), transfers and loads `carepoint-images.tar.gz` (`docker load` when changed), pulls `db` and `nginx` base images, starts `db` (`--wait`), runs `alembic upgrade head` once via `migrate`, starts `backend` + `frontend` + `nginx` (`--no-deps --wait`), and checks `/`, `/health`, and `/openapi.json`.
 
 *(Firewall rules are managed directly by the Terraform AWS Security Group rather than host-level UFW.)*
 
