@@ -1,11 +1,10 @@
 # Copy to ansible/group_vars/all.yml and encrypt with:
 #   ansible-vault encrypt ansible/group_vars/all.yml
 
-# --- Amazon ECR Images ---
-aws_region: "us-east-1"
-ecr_registry: "<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com"
-backend_image: "{{ ecr_registry }}/carepoint-backend"
-frontend_image: "{{ ecr_registry }}/carepoint-frontend"
+# --- Pre-built App Images (loaded onto EC2 via docker load) ---
+images_archive_local_path: "{{ playbook_dir }}/../../deployment/.images/carepoint-images.tar.gz"
+backend_image: "carepoint-backend"
+frontend_image: "carepoint-frontend"
 image_tag: "latest"
 
 # --- Application & CORS ---
