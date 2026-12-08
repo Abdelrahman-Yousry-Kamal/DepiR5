@@ -4,6 +4,14 @@
   become: true
   gather_facts: true
 
+  pre_tasks:
+    - name: Load ansible/group_vars/all.yml when present
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../group_vars/all.yml"
+      when: (playbook_dir ~ '/../group_vars/all.yml') is file
+      no_log: true
+      tags: [always]
+
   roles:
     - role: common
       tags: [common]
