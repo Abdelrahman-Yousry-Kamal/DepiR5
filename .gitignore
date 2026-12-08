@@ -43,3 +43,14 @@ Thumbs.db
 
 # Local temporary storage (dev only)
 backend/storage_tmp/
+
+# Terraform
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan

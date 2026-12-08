@@ -176,6 +176,24 @@ Terraform is managed independently. Ansible does not hardcode instance IDs, subn
 6. **Egress**: Outbound internet (or VPC endpoints) for apt package installation, official Docker repo packages, and image registry pulls.
 7. **Reachability**: The Ansible control node can reach the EC2 instance's `ansible_host` over port `22`.
 
+### Provisioning with Terraform
+
+The code lives in [terraform/](../terraform/). It creates a VPC with one public subnet, the security group, the EC2 instance (Ubuntu 24.04 + Elastic IP), and the two ECR repositories. It doesn't create IAM resources: the AWS Academy Learner Lab blocks `iam:CreateRole`, so the instance gets the lab's existing `LabInstanceProfile` (variable `instance_profile_name`), which can already pull from ECR. After `apply` it writes `ansible/inventory/hosts.ini` for you.
+
+Learner Lab credentials are temporary: start the lab, open **AWS Details → AWS CLI**, and copy the block (including `aws_session_token`) into `~/.aws/credentials` at the start of every session.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/carepoint      # once
+cd terraform
+cp terraform.tfvars.example terraform.tfvars    # set my_ip_cidr (curl https://checkip.amazonaws.com)
+terraform init
+terraform plan
+terraform apply
+terraform output                                 # copy ecr_* / aws_region values into group_vars/all.yml
+```
+
+Run `terraform destroy` when you no longer need the environment. State is kept locally (`terraform.tfstate`, git-ignored).
+
 ---
 
 ## 6. Ansible Deployment Setup & Execution

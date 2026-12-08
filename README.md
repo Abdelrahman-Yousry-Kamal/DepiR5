@@ -9,6 +9,9 @@ A minimal, role-based telemedicine web application connecting **patients**, **do
 ├── backend/         # FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL REST API
 ├── frontend/        # React + TypeScript + Vite + Tailwind CSS SPA
 ├── docker/          # Production-compatible Dockerfiles and Nginx configuration
+├── deployment/      # Docker Compose stack
+├── ansible/         # Server setup and deployment playbook
+├── terraform/       # AWS infrastructure (VPC, EC2, ECR, IAM)
 ├── docs/            # Architecture and REST API documentation
 └── README.md
 ```
