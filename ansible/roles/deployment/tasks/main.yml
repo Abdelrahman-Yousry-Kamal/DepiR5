@@ -23,6 +23,7 @@
     - /opt/carepoint
     - /opt/carepoint/deployment
     - /opt/carepoint/docker
+    - /opt/carepoint/images
 
 - name: Copy Docker Compose file
   ansible.builtin.copy:
@@ -50,19 +51,23 @@
     mode: "0600"
   no_log: true
 
-- name: Authenticate Docker to Amazon ECR
-  ansible.builtin.shell: |
-    set -euo pipefail
-    aws ecr get-login-password --region "{{ aws_region }}" | \
-      docker login --username AWS --password-stdin "{{ ecr_registry }}"
-  args:
-    executable: /bin/bash
-  no_log: true
-  changed_when: false
+- name: Transfer pre-built Carepoint container image archive
+  ansible.builtin.copy:
+    src: "{{ images_archive_local_path | default(role_path ~ '/../../../deployment/.images/carepoint-images.tar.gz') }}"
+    dest: /opt/carepoint/images/carepoint-images.tar.gz
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+  register: images_archive_copy
 
-- name: Pull configured container images
+- name: Load Carepoint container images from transferred archive
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml pull
+    cmd: docker load -i /opt/carepoint/images/carepoint-images.tar.gz
+  when: images_archive_copy.changed
+
+- name: Pull base database and proxy images
+  ansible.builtin.command:
+    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml pull db nginx
     chdir: /opt/carepoint
   changed_when: false
 
@@ -106,11 +111,12 @@
 - name: Flush handlers before verifying endpoints
   ansible.builtin.meta: flush_handlers
 
-- name: Verify API health and OpenAPI schema through Nginx
+- name: Verify frontend, API health, and OpenAPI schema through Nginx
   ansible.builtin.uri:
     url: "{{ item }}"
     status_code: 200
   loop:
+    - http://127.0.0.1/
     - http://127.0.0.1/health
     - http://127.0.0.1/openapi.json
   register: endpoint_check
