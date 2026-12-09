@@ -157,8 +157,115 @@ services:
           cpus: "0.5"
           memory: 128M
 
+
+ 
+  prometheus:
+    image: prom/prometheus
+    container_name: carepoint-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prom_data:/prometheus
+   
+    networks:
+      - monitoring_net
+      - public
+    depends_on:
+      - node-exporter
+      - cadvisor
+      - postgres-exporter
+      - blackbox-exporter
+      - alertmanager
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: carepoint-grafana
+    restart: unless-stopped
+    ports:
+       - "127.0.0.1:3001:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set password in .env}
+    networks:
+      - monitoring_net
+      - public
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: carepoint-node-exporter
+    restart: unless-stopped
+    networks:
+      - monitoring_net
+      - public
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: carepoint-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - monitoring_net
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: carepoint-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: "db:5432/${POSTGRES_DB}?sslmode=disable"
+      DATA_SOURCE_USER: ${POSTGRES_USER}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
+    networks:
+      - monitoring_net
+      - db_net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter
+    container_name: carepoint-blackbox-exporter
+    restart: unless-stopped
+    volumes:
+      - ./blackbox.yaml:/etc/blackbox_exporter/config.yaml:ro
+    command:
+      - "--config.file=/etc/blackbox_exporter/config.yaml"  
+    networks:
+      - monitoring_net
+      - frontend_net
+      - backend_net
+      - public    
+
+  alertmanager:
+    image: prom/alertmanager
+    container_name: carepoint-alertmanager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9094:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yaml"  
+    networks:
+    - monitoring_net
+    - public
+
 volumes:
   postgres_data:
+  prom_data:
+  grafana_data: 
 
 networks:
   public:
@@ -172,3 +279,6 @@ networks:
   db_net:
     driver: bridge
     internal: true
+  monitoring_net:
+    driver: bridge 
+    internal: true     
