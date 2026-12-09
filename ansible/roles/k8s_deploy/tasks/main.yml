@@ -164,16 +164,25 @@
   changed_when: "'Seed data already present' not in seed_result.stdout"
   when: seed_demo_data | default(false) | bool
 
-- name: Verify local HTTP endpoints through Traefik Ingress
+- name: Verify local frontend entrypoint through Traefik Ingress
   ansible.builtin.uri:
-    url: "http://127.0.0.1{{ item }}"
+    url: "http://127.0.0.1/"
     status_code: 200
+  register: k8s_frontend_check
+  until: k8s_frontend_check.status == 200
+  retries: 12
+  delay: 5
+
+- name: Verify local backend API health and OpenAPI schema through Traefik Ingress
+  ansible.builtin.uri:
+    url: "http://127.0.0.1{{ item.path }}"
+    status_code: 200
+    return_content: true
   loop:
-    - /
-    - /health
-    - /openapi.json
-  register: k8s_http_check
-  until: k8s_http_check.status == 200
+    - { path: "/health", marker: "connected" }
+    - { path: "/openapi.json", marker: "paths" }
+  register: k8s_api_check
+  until: k8s_api_check.status == 200 and item.marker in k8s_api_check.content
   retries: 12
   delay: 5
 

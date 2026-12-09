@@ -14,7 +14,7 @@ spec:
                 port:
                   number: 8000
           - path: /health
-            pathType: Exact
+            pathType: Prefix
             backend:
               service:
                 name: backend

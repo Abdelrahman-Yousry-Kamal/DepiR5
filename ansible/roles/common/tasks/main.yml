@@ -7,10 +7,17 @@
       - gnupg
       - unzip
       - open-iscsi
+      - prometheus-node-exporter
     state: present
     update_cache: true
     cache_valid_time: 3600
     lock_timeout: 120
+
+- name: Ensure Prometheus Node Exporter service is enabled and running
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
 
 - name: Allocate 2GB swapfile
   ansible.builtin.command: fallocate -l 2G /swapfile

@@ -71,3 +71,9 @@ variable "my_ip_cidr" {
   description = "Your public IP in CIDR form, SSH is only allowed from here (example: 41.33.10.5/32)"
   type        = string
 }
+
+variable "demo_monitoring_ports" {
+  description = "Optional extra TCP ports exposed for monitoring demos (e.g. [9100, 9090, 3000])"
+  type        = list(number)
+  default     = []
+}

@@ -43,3 +43,14 @@ resource "aws_vpc_security_group_egress_rule" "all" {
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
 }
+
+resource "aws_vpc_security_group_ingress_rule" "monitoring_demo" {
+  for_each = toset([for p in var.demo_monitoring_ports : tostring(p)])
+
+  security_group_id = aws_security_group.app.id
+  description       = "Temporary demo monitoring port ${each.key}"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = tonumber(each.key)
+  to_port           = tonumber(each.key)
+  ip_protocol       = "tcp"
+}
