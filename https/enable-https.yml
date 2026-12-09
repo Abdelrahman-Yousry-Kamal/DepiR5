@@ -1,0 +1,139 @@
+---
+- name: Enable Let's Encrypt HTTPS on k3s Traefik via cert-manager
+  hosts: carepoint
+  become: true
+  gather_facts: false
+
+  vars:
+    cert_manager_version: "v1.21.3"
+    k8s_namespace: "default"
+    tls_domain: "{{ ansible_host | replace('.', '-') }}.sslip.io"
+    letsencrypt_email: "abdelrahman.kamal@ejust.edu.eg"
+    cluster_issuer_name: "letsencrypt-prod"
+
+  tasks:
+    - name: Ensure /opt/carepoint/https directory exists
+      ansible.builtin.file:
+        path: /opt/carepoint/https
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install or update cert-manager CRDs and controllers
+      ansible.builtin.command: >
+        kubectl apply -f
+        https://github.com/cert-manager/cert-manager/releases/download/{{ cert_manager_version }}/cert-manager.yaml
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      register: cert_manager_apply
+      changed_when: "'created' in cert_manager_apply.stdout or 'configured' in cert_manager_apply.stdout"
+
+    - name: Wait for cert-manager deployments to become Ready
+      ansible.builtin.command: >
+        kubectl -n cert-manager rollout status {{ item }} --timeout=240s
+      loop:
+        - deployment/cert-manager
+        - deployment/cert-manager-cainjector
+        - deployment/cert-manager-webhook
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      changed_when: false
+
+    - name: Copy ClusterIssuer and TLS Ingress manifests
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/{{ item }}"
+        dest: "/opt/carepoint/https/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - 01-clusterissuer-staging.yaml
+        - 02-clusterissuer-prod.yaml
+        - 03-ingress-tls.yaml
+
+    - name: Render dynamic domain/email overrides into ClusterIssuers and Ingress when customized
+      when: >
+        tls_domain != '16-171-87-180.sslip.io'
+        or letsencrypt_email != 'abdelrahman.kamal@ejust.edu.eg'
+        or cluster_issuer_name != 'letsencrypt-prod'
+      ansible.builtin.shell: |
+        set -euo pipefail
+        sed -i "s|abdelrahman.kamal@ejust.edu.eg|{{ letsencrypt_email }}|g" \
+          /opt/carepoint/https/01-clusterissuer-staging.yaml \
+          /opt/carepoint/https/02-clusterissuer-prod.yaml
+        sed -i "s|16-171-87-180.sslip.io|{{ tls_domain }}|g" /opt/carepoint/https/03-ingress-tls.yaml
+        sed -i "s|cert-manager.io/cluster-issuer: letsencrypt-prod|cert-manager.io/cluster-issuer: {{ cluster_issuer_name }}|g" \
+          /opt/carepoint/https/03-ingress-tls.yaml
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Apply Let's Encrypt ClusterIssuers
+      ansible.builtin.command: "kubectl apply -f /opt/carepoint/https/{{ item }}"
+      loop:
+        - 01-clusterissuer-staging.yaml
+        - 02-clusterissuer-prod.yaml
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      register: issuer_apply
+      changed_when: "'created' in issuer_apply.stdout or 'configured' in issuer_apply.stdout"
+
+    - name: Check current CORS_ORIGINS on carepoint-config ConfigMap
+      ansible.builtin.command: >
+        kubectl get configmap carepoint-config -n {{ k8s_namespace }}
+        -o jsonpath='{.data.CORS_ORIGINS}'
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      register: current_cors
+      changed_when: false
+
+    - name: Update carepoint-config CORS_ORIGINS for HTTPS + HTTP access
+      when: ("https://" ~ tls_domain) not in current_cors.stdout
+      ansible.builtin.command: >
+        kubectl patch configmap carepoint-config -n {{ k8s_namespace }}
+        --type merge
+        -p '{"data":{"CORS_ORIGINS":"https://{{ tls_domain }},http://{{ ansible_host }}"}}'
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+    - name: Restart backend pods to pick up updated CORS_ORIGINS
+      when: ("https://" ~ tls_domain) not in current_cors.stdout
+      ansible.builtin.command: >
+        kubectl rollout restart deployment/backend -n {{ k8s_namespace }}
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+    - name: Wait for backend rollout if restarted
+      when: ("https://" ~ tls_domain) not in current_cors.stdout
+      ansible.builtin.command: >
+        kubectl rollout status deployment/backend -n {{ k8s_namespace }} --timeout=180s
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      changed_when: false
+
+    - name: Apply TLS Ingress manifest
+      ansible.builtin.command: "kubectl apply -n {{ k8s_namespace }} -f /opt/carepoint/https/03-ingress-tls.yaml"
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      register: ingress_apply
+      changed_when: "'created' in ingress_apply.stdout or 'configured' in ingress_apply.stdout"
+
+    - name: Wait for Let's Encrypt certificate carepoint-tls to become Ready
+      ansible.builtin.command: >
+        kubectl wait --for=condition=Ready certificate/carepoint-tls
+        -n {{ k8s_namespace }} --timeout=300s
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      changed_when: false
+
+    - name: Verify live HTTPS health endpoint with full certificate validation
+      ansible.builtin.uri:
+        url: "https://{{ tls_domain }}/health"
+        status_code: 200
+        return_content: true
+        validate_certs: "{{ cluster_issuer_name == 'letsencrypt-prod' }}"
+      register: https_health
+      until: https_health.status == 200 and 'connected' in https_health.content
+      retries: 12
+      delay: 5
