@@ -1,20 +1,20 @@
 # Carepoint Kubernetes Deployment Guide
 
-This guide covers running the Carepoint Telemedicine Platform on **Kubernetes** using **k3s**, a certified lightweight Kubernetes distribution, through **k3d**, which runs k3s inside Docker on a local workstation.
+This guide covers running the Carepoint Telemedicine Platform on **Kubernetes** using **k3s**, a certified lightweight Kubernetes distribution — either locally via **k3d** (Docker-based dev cluster) or on AWS EC2 automated by Terraform and Ansible (see [`deployment.md`](deployment.md)).
 
-All manifests live in [`k8s/`](../k8s/). The Docker Compose setup in [`deployment/`](../deployment/) is unchanged and remains available for local development.
+All manifests live in [`k8s/`](../k8s/). The Docker Compose setup in [`deployment/`](../deployment/) is unchanged and remains available via `docker compose` or `ansible/playbooks/deploy-compose.yml`.
 
 ---
 
 ## 1. Architecture
 
 ```
-Browser ──► localhost:8081 ──► k3d load balancer ──► Traefik (Ingress)
-                                                       ├── /api, /docs, /openapi.json ──► Service backend  ──► backend Pods (2–6, autoscaled)
-                                                       └── /                          ──► Service frontend ──► frontend Pod
+Browser ──► Traefik (Ingress)
+              ├── /api, /health, /docs, /redoc, /openapi.json ──► Service backend  ──► backend Pods (2–6, HPA)
+              └── /                                           ──► Service frontend ──► frontend Pods (2–4, HPA)
 
-backend Pods ──► Service postgres ──► postgres-0 (StatefulSet + 1 GiB PersistentVolume)
-db-setup Job ──► Service postgres     (alembic upgrade head + demo seed, runs once)
+backend Pods ──► Service postgres ──► postgres-0 (StatefulSet + 5 GiB PersistentVolume)
+db-setup Job ──► Service postgres     (alembic upgrade head, runs once)
 ConfigMap + Secret ──► environment variables for backend, db-setup and postgres
 ```
 
@@ -24,12 +24,12 @@ ConfigMap + Secret ──► environment variables for backend, db-setup and pos
 | --- | --- | --- | --- |
 | `.env` (non-secret values) | ConfigMap `carepoint-config` | `01-configmap.yaml` | Application settings as environment variables |
 | `.env` (secret values) | Secret `carepoint-secrets` | `02-secret.yaml` | Database password, `DATABASE_URL`, JWT signing key |
-| `db` + `postgres_data` volume | StatefulSet + Service `postgres` | `03-postgres.yaml` | PostgreSQL 16 with a 1 GiB persistent volume |
-| `migrate` + seed command | Job `db-setup` | `04-db-setup-job.yaml` | Runs `alembic upgrade head`, then `python -m app.seed` |
-| `backend` | Deployment + Service `backend` | `05-backend.yaml` | FastAPI API, 2 replicas, health probes, resource requests |
-| `frontend` | Deployment + Service `frontend` | `06-frontend.yaml` | React SPA served by unprivileged Nginx on port `8080` |
-| `nginx` reverse proxy | Ingress `carepoint` (Traefik) | `07-ingress.yaml` | Path-based routing to backend and frontend |
-| — | HorizontalPodAutoscaler `backend` | `08-hpa.yaml` | Scales the backend from 2 to 6 pods on CPU usage |
+| `db` + `postgres_data` volume | StatefulSet + Service `postgres` | `03-postgres.yaml` | PostgreSQL 16 with a 5 GiB persistent volume |
+| `migrate` | Job `db-setup` | `04-db-setup-job.yaml` | Runs `alembic upgrade head` (optional demo seed via Ansible `seed_demo_data`) |
+| `backend` | Deployment + Service `backend` | `05-backend.yaml` | FastAPI API (UID `10001`), health probes, resource requests |
+| `frontend` | Deployment + Service `frontend` | `06-frontend.yaml` | React SPA served by unprivileged Nginx (UID `101`) on port `8080` |
+| `nginx` reverse proxy | Ingress `carepoint` (Traefik) | `07-ingress.yaml` | Path-based routing (`/api`, `/health`, `/docs`, `/redoc`, `/openapi.json`, `/`) |
+| — | HorizontalPodAutoscalers (`backend`, `frontend`) | `08-hpa.yaml` | Scales `backend` (2–6 @ 70% CPU) and `frontend` (2–4 @ 75% CPU) |
 
 Manifests are numbered so that `kubectl apply -f k8s/` creates configuration first, then the database, then the application.
 
@@ -174,12 +174,11 @@ Demo accounts are listed in the main [README](../README.md#demo-seed-accounts).
 
 ## 7. Horizontal Pod Autoscaling
 
-| Setting | Value |
-| --- | --- |
-| Target | Deployment `backend` |
-| Replicas | min `2`, max `6` |
-| Metric | Average CPU utilization `70%` of the request |
-| Metrics source | metrics-server (bundled with k3s) |
+| Target | Replicas | Metric |
+| --- | --- | --- |
+| Deployment `backend` | min `2`, max `6` | Average CPU utilization `70%` of the request (`100m`) |
+| Deployment `frontend` | min `2`, max `4` | Average CPU utilization `75%` of the request (`50m`) |
+| Metrics source | — | metrics-server (bundled with k3s) |
 
 ### Load Test
 
@@ -241,7 +240,7 @@ kubectl describe pod <pod-name>
 The backend Deployment performs a rolling update, replacing pods one at a time. The seed step is idempotent and skips existing data.
 
 > [!NOTE]
-> `05-backend.yaml` sets `replicas: 2`. Re-applying it while the autoscaler has scaled up resets the count to 2 until the HPA scales again.
+> `05-backend.yaml` and `06-frontend.yaml` omit `spec.replicas` so `08-hpa.yaml` retains control over active replica counts across deployments without `kubectl apply` resetting scaled pods.
 
 ### Stop, Start, or Delete the Cluster
 

@@ -95,10 +95,8 @@ export function BookAppointmentPage() {
   const renderSlotGroup = (label: string, groupSlots: DoctorSlot[]) => {
     if (groupSlots.length === 0) return null;
     return (
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-400">
-          {label}
-        </p>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-ink">{label}</p>
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {groupSlots.map((slot) => {
             const isSelected = selectedSlot === slot.start_time;
@@ -108,15 +106,15 @@ export function BookAppointmentPage() {
                 type="button"
                 disabled={!slot.available}
                 onClick={() => setSelectedSlot(slot.start_time)}
-                className={`flex items-center justify-center gap-1 rounded-md border px-2.5 h-8 text-xs font-medium font-mono tabular-nums transition-colors ${
+                className={`flex items-center justify-center gap-1 rounded-[8px] border px-2.5 h-9 text-[13px] font-semibold tabular-nums transition-all ${
                   !slot.available
-                    ? "border-slate-200 bg-slate-100/80 text-slate-400 cursor-not-allowed line-through"
+                    ? "border-dashed border-sage bg-canvas text-[#9AAAAD] cursor-not-allowed line-through"
                     : isSelected
                       ? "border-brand-700 bg-brand-700 text-white shadow-control"
-                      : "border-slate-300/90 bg-white text-slate-700 hover:border-brand-700 hover:text-brand-700 shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+                      : "border-sage bg-white text-ink hover:border-brand-600 hover:bg-brand-50"
                 }`}
               >
-                {isSelected ? <Check className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                {isSelected ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5 opacity-55" />}
                 {formatUtcTimeOnly(slot.start_time)}
               </button>
             );
@@ -245,11 +243,11 @@ export function BookAppointmentPage() {
               <CardHeader title="Booking Summary" />
               <div className="p-4 space-y-3 text-xs">
                 <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
-                  <div className="h-8 w-8 rounded-md bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-semibold flex items-center justify-center shrink-0">
+                  <div className="h-9 w-9 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                     {getInitials(doctorQuery.data.full_name)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-slate-900 truncate">
+                    <p className="font-display text-sm font-bold text-ink truncate">
                       {doctorQuery.data.full_name}
                     </p>
                     <Badge tone="info" dot={false}>
@@ -258,20 +256,20 @@ export function BookAppointmentPage() {
                   </div>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Date</span>
-                  <span className="font-medium text-slate-900 tabular-nums">
+                  <span className="text-muted">Date</span>
+                  <span className="font-semibold text-ink tabular-nums">
                     {selectedDate ? formatUtcDate(`${selectedDate}T00:00:00Z`) : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Time (UTC)</span>
-                  <span className="font-mono font-medium text-slate-900 tabular-nums">
+                  <span className="text-muted">Time (UTC)</span>
+                  <span className="font-semibold text-brand-700 tabular-nums">
                     {selectedSlot ? `${formatUtcTimeOnly(selectedSlot)} UTC` : "Not selected"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Duration</span>
-                  <span className="font-medium text-slate-900 tabular-nums">{duration} min</span>
+                  <span className="text-muted">Duration</span>
+                  <span className="font-semibold text-ink tabular-nums">{duration} min</span>
                 </div>
               </div>
             </Card>
@@ -285,16 +283,16 @@ export function BookAppointmentPage() {
                     description="No weekly hours configured."
                   />
                 ) : (
-                  <div className="divide-y divide-slate-200/80 border border-slate-200/90 rounded-md">
+                  <div className="divide-y divide-brand-50 border border-sage rounded-[10px]">
                     {doctorQuery.data.availability_slots.map((slot) => (
                       <div
                         key={slot.id}
                         className="px-3 py-2 flex items-center justify-between text-xs"
                       >
-                        <span className="font-medium text-slate-800">
+                        <span className="font-semibold text-ink">
                           {formatDayOfWeek(slot.day_of_week)}
                         </span>
-                        <span className="text-slate-600 tabular-nums font-mono">
+                        <span className="text-brand-700 font-semibold tabular-nums">
                           {formatTimeShort(slot.start_time)}–{formatTimeShort(slot.end_time)}
                         </span>
                       </div>

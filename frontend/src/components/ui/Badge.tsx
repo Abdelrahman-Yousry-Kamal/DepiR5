@@ -9,25 +9,25 @@ interface BadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-slate-100/80 text-slate-700 border-slate-200",
-  success: "bg-emerald-50/90 text-emerald-700 border-emerald-200/90",
-  warning: "bg-amber-50/90 text-amber-800 border-amber-200/90",
-  danger: "bg-red-50/90 text-red-700 border-red-200/90",
-  info: "bg-brand-50 text-brand-700 border-brand-200/80",
+  neutral: "bg-[#EEF5F4] text-[#5B6E72]",
+  success: "bg-[#DDF3E7] text-[#1E7A4F]",
+  warning: "bg-[#FCEFCB] text-[#8A5A00]",
+  danger: "bg-[#FBE0DD] text-[#B3261E]",
+  info: "bg-[#D5E8E6] text-[#124E57]",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-slate-500",
-  success: "bg-emerald-600",
-  warning: "bg-amber-600",
-  danger: "bg-red-600",
-  info: "bg-brand-700",
+  neutral: "bg-[#5B6E72]",
+  success: "bg-[#1E7A4F]",
+  warning: "bg-[#8A5A00]",
+  danger: "bg-[#B3261E]",
+  info: "bg-[#124E57]",
 };
 
 export function Badge({ tone = "neutral", dot = true, children }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-medium border capitalize leading-4 ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize leading-4 ${TONE_CLASSES[tone]}`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${DOT_CLASSES[tone]}`} />}
       <span>{children}</span>

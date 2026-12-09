@@ -43,6 +43,8 @@ Thumbs.db
 
 # Local temporary storage (dev only)
 backend/storage_tmp/
+deployment/.images/
+*.tar.gz
 
 # Terraform
 terraform/.terraform/

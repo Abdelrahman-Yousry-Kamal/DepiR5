@@ -93,23 +93,23 @@ export function ProfileSettingsPage() {
           />
           <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div>
-              <p className="text-xs text-slate-500">Email</p>
-              <p className="font-medium text-slate-900 mt-0.5 truncate">{user.email}</p>
+              <p className="text-xs text-muted">Email</p>
+              <p className="font-semibold text-ink mt-0.5 truncate">{user.email}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Role</p>
+              <p className="text-xs text-muted">Role</p>
               <div className="mt-1">
                 <Badge tone="info">{user.role}</Badge>
               </div>
             </div>
             {user.doctor_profile && (
               <div>
-                <p className="text-xs text-slate-500">Verification Status</p>
+                <p className="text-xs text-muted">Verification Status</p>
                 <div className="mt-1 flex items-center gap-2">
                   <Badge tone={statusTone(user.doctor_profile.verification_status)}>
                     {user.doctor_profile.verification_status}
                   </Badge>
-                  <span className="text-xs text-slate-500 font-mono">
+                  <span className="text-xs text-muted font-mono">
                     {user.doctor_profile.license_number}
                   </span>
                 </div>

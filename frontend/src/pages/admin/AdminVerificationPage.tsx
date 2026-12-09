@@ -6,6 +6,7 @@ import { Badge, statusTone } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Pagination } from "../../components/ui/Pagination";
+import { PillTabs } from "../../components/ui/PillTabs";
 import { EmptyState, ErrorState, LoadingState } from "../../components/ui/States";
 import { apiRequest, ApiError } from "../../lib/api";
 import { formatUtcDate, getInitials } from "../../lib/format";
@@ -59,30 +60,19 @@ export function AdminVerificationPage() {
       subtitle="Approve or reject clinician registrations based on medical license verification."
     >
       <div className="space-y-4">
-        <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs">
-          {[
+        <PillTabs
+          options={[
             { label: "Pending", value: "pending" },
             { label: "Approved", value: "approved" },
             { label: "Rejected", value: "rejected" },
             { label: "All Doctors", value: "" },
-          ].map((tab) => (
-            <button
-              key={tab.label}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab.value);
-                setPage(1);
-              }}
-              className={`px-3 py-1 rounded font-medium ${
-                statusFilter === tab.value
-                  ? "bg-brand-700 text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+          ]}
+          value={statusFilter}
+          onChange={(next) => {
+            setStatusFilter(next);
+            setPage(1);
+          }}
+        />
 
         <Card>
           {query.isLoading ? (
@@ -101,34 +91,34 @@ export function AdminVerificationPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                      <th className="py-2.5 px-4">Clinician</th>
-                      <th className="py-2.5 px-4">Specialty</th>
-                      <th className="py-2.5 px-4">License Number</th>
-                      <th className="py-2.5 px-4">Registered</th>
-                      <th className="py-2.5 px-4">Status</th>
-                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Clinician</th>
+                      <th className="py-3 px-4">Specialty</th>
+                      <th className="py-3 px-4">License Number</th>
+                      <th className="py-3 px-4">Registered</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.items.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4">
+                      <tr key={doc.id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded bg-brand-50 border border-brand-200/70 text-brand-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                               {getInitials(doc.full_name)}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-900">{doc.full_name}</p>
-                              <p className="text-xs text-slate-500">{doc.email}</p>
+                              <p className="font-semibold text-ink">{doc.full_name}</p>
+                              <p className="text-xs text-muted">{doc.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-4 text-slate-700">{doc.specialty}</td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-600">
+                        <td className="py-3 px-4 text-ink">{doc.specialty}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-muted">
                           {doc.license_number}
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-500 tabular-nums">
+                        <td className="py-3 px-4 text-xs text-muted tabular-nums">
                           {formatUtcDate(doc.created_at)}
                         </td>
                         <td className="py-2.5 px-4">

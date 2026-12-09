@@ -24,8 +24,8 @@ resource "aws_instance" "app" {
   instance_type          = var.instance_type
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.app.id]
-  key_name               = aws_key_pair.deployer.key_name
-  iam_instance_profile   = var.instance_profile_name
+  key_name             = aws_key_pair.deployer.key_name
+  iam_instance_profile = var.instance_profile_name != "" ? var.instance_profile_name : aws_iam_instance_profile.ec2_ecr[0].name
 
   root_block_device {
     volume_size = var.root_volume_size

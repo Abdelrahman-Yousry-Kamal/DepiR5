@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "../../components/layout/AppShell";
 import { Card } from "../../components/ui/Card";
 import { Pagination } from "../../components/ui/Pagination";
+import { PillTabs } from "../../components/ui/PillTabs";
 import { EmptyState, ErrorState, LoadingState } from "../../components/ui/States";
 import { apiRequest } from "../../lib/api";
 import { formatUtcDateTime } from "../../lib/format";
@@ -37,30 +38,14 @@ export function MedicalRecordsPage() {
       subtitle="View your personal consultation notes and active or past prescriptions."
     >
       <div className="space-y-4">
-        <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setTab("prescriptions")}
-            className={`px-3 py-1.5 rounded font-medium ${
-              tab === "prescriptions"
-                ? "bg-brand-700 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Prescriptions
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("notes")}
-            className={`px-3 py-1.5 rounded font-medium ${
-              tab === "notes"
-                ? "bg-brand-700 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Consultation Notes
-          </button>
-        </div>
+        <PillTabs
+          options={[
+            { label: "Prescriptions", value: "prescriptions" },
+            { label: "Consultation Notes", value: "notes" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
         {tab === "prescriptions" ? (
           <Card>
@@ -77,48 +62,49 @@ export function MedicalRecordsPage() {
               />
             ) : (
               <>
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-brand-50">
                   {rxQuery.data.items.map((rx) => (
-                    <div key={rx.id} className="p-4 space-y-3">
+                    <div key={rx.id} className="p-4 sm:p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-sm font-semibold text-slate-900">
+                          <p className="font-display text-sm font-bold text-ink">
                             Prescribed by {rx.doctor_name}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted">
                             Visit: {formatUtcDateTime(rx.scheduled_at)}
                           </p>
                         </div>
-                        <span className="text-xs text-slate-400 tabular-nums">
+                        <span className="text-xs text-muted tabular-nums">
                           Issued {formatUtcDateTime(rx.created_at)}
                         </span>
                       </div>
 
                       {rx.instructions && (
-                        <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2">
-                          <span className="font-medium">Instructions:</span> {rx.instructions}
+                        <p className="text-[13px] text-ink bg-brand-50 border border-sage rounded-[8px] px-3.5 py-2.5">
+                          <span className="font-semibold text-brand-700">Instructions:</span>{" "}
+                          {rx.instructions}
                         </p>
                       )}
 
-                      <div className="overflow-x-auto border border-slate-200 rounded-md">
+                      <div className="overflow-x-auto border border-sage rounded-[8px]">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+                            <tr className="bg-brand-50 border-b border-sage text-muted font-semibold">
                               <th className="py-2 px-3">Medication</th>
                               <th className="py-2 px-3">Dosage</th>
                               <th className="py-2 px-3">Frequency</th>
                               <th className="py-2 px-3">Duration</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200">
+                          <tbody className="divide-y divide-brand-50">
                             {rx.items.map((item) => (
                               <tr key={item.id}>
-                                <td className="py-2 px-3 font-medium text-slate-900">
+                                <td className="py-2.5 px-3 font-semibold text-ink">
                                   {item.medication}
                                 </td>
-                                <td className="py-2 px-3 text-slate-700">{item.dosage}</td>
-                                <td className="py-2 px-3 text-slate-700">{item.frequency}</td>
-                                <td className="py-2 px-3 text-slate-700">{item.duration}</td>
+                                <td className="py-2.5 px-3 text-ink">{item.dosage}</td>
+                                <td className="py-2.5 px-3 text-muted">{item.frequency}</td>
+                                <td className="py-2.5 px-3 text-muted">{item.duration}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -151,18 +137,18 @@ export function MedicalRecordsPage() {
               />
             ) : (
               <>
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-brand-50">
                   {notesQuery.data.items.map((note) => (
-                    <div key={note.id} className="p-4 space-y-2">
+                    <div key={note.id} className="p-4 sm:p-5 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-900">
+                        <p className="font-display text-sm font-bold text-ink">
                           {note.doctor_name}
                         </p>
-                        <span className="text-xs text-slate-500 tabular-nums">
+                        <span className="text-xs text-muted tabular-nums">
                           {formatUtcDateTime(note.scheduled_at)}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
                         {note.notes}
                       </p>
                     </div>

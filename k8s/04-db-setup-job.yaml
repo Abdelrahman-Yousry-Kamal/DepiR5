@@ -7,10 +7,16 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
       containers:
         - name: db-setup
           image: fawzy2077/carepoint-backend:1.0
-          command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+          command: ["alembic", "upgrade", "head"]
+          securityContext:
+            allowPrivilegeEscalation: false
           envFrom:
             - configMapRef:
                 name: carepoint-config

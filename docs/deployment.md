@@ -3,7 +3,7 @@
 This guide covers containerized deployment of the Carepoint Telemedicine Platform using **Docker**, **Docker Compose**, and **Ansible** across two workflows:
 
 - **Mode A (Local Testing)**: Build images locally from source and run the isolated multi-container stack with Docker Compose.
-- **Mode B (AWS EC2 Production/Staging)**: Build and push tagged images to a container registry (Amazon ECR or Docker Hub), then provision and deploy onto a Terraform-managed **Ubuntu 24.04 LTS** EC2 instance using Ansible.
+- **Mode B (AWS EC2 Production/Staging)**: Build and push tagged images to a container registry (Amazon ECR or Docker Hub), provision infrastructure with Terraform, and deploy onto **Ubuntu 24.04 LTS** using Ansible (**k3s Kubernetes** via `deploy.yml`, or **Docker Compose** fallback via `deploy-compose.yml`).
 
 ---
 
@@ -178,14 +178,17 @@ Terraform is managed independently. Ansible does not hardcode instance IDs, subn
 
 ### Provisioning with Terraform
 
-The code lives in [terraform/](../terraform/). It creates a VPC with one public subnet, the security group, the EC2 instance (Ubuntu 24.04 + Elastic IP), and the two ECR repositories. It doesn't create IAM resources: the AWS Academy Learner Lab blocks `iam:CreateRole`, so the instance gets the lab's existing `LabInstanceProfile` (variable `instance_profile_name`), which can already pull from ECR. After `apply` it writes `ansible/inventory/hosts.ini` for you.
+The code lives in [terraform/](../terraform/). It creates a VPC with one public subnet, the security group, the EC2 instance (Ubuntu 24.04 + Elastic IP), and the two ECR repositories (`carepoint-backend`, `carepoint-frontend`).
 
-Learner Lab credentials are temporary: start the lab, open **AWS Details → AWS CLI**, and copy the block (including `aws_session_token`) into `~/.aws/credentials` at the start of every session.
+- **Standard AWS account (`instance_profile_name = ""`, default)**: Terraform creates `aws_iam_role.ec2_ecr` with `AmazonEC2ContainerRegistryReadOnly` and attaches `aws_iam_instance_profile.ec2_ecr` so EC2/k3s can pull private ECR images without static keys on the host.
+- **AWS Academy Learner Lab (`instance_profile_name = "LabInstanceProfile"`)**: Set `instance_profile_name` in `terraform.tfvars` to reuse the pre-provisioned lab profile when IAM role creation is restricted.
+
+After `terraform apply`, Terraform writes `ansible/inventory/hosts.ini` automatically.
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/carepoint      # once
 cd terraform
-cp terraform.tfvars.example terraform.tfvars    # set my_ip_cidr (curl https://checkip.amazonaws.com)
+cp terraform.tfvars.example terraform.tfvars    # set aws_region, availability_zone, my_ip_cidr
 terraform init
 terraform plan
 terraform apply
@@ -253,12 +256,14 @@ cd ansible
 ANSIBLE_CONFIG=./ansible.cfg ansible-playbook playbooks/deploy.yml --ask-vault-pass
 ```
 
-Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml):
-1. **`common`**: Updates apt cache, installs prerequisite packages (`ca-certificates`, `curl`, `gnupg`, `unzip`), and installs official AWS CLI v2.
-2. **`docker`**: Configures Docker's official Ubuntu apt repository, installs Docker Engine + `docker-compose-plugin`, enables `docker.service`, and adds `ubuntu` to the `docker` group.
-3. **`deployment`**: Validates non-placeholder secrets, creates `/opt/carepoint`, copies `compose.yaml` and `nginx.conf`, templates `.env` (`0600`), authenticates to Amazon ECR via the EC2 IAM instance profile, pulls images, starts `db` (`--wait`), runs `alembic upgrade head` once via `migrate`, starts `backend` + `frontend` + `nginx` (`--no-deps --wait`), and checks `/health` and `/openapi.json`.
+Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml) (**k3s Kubernetes + HPA, default**):
+1. **`common`**: Updates apt cache, installs prerequisites (`ca-certificates`, `curl`, `gnupg`, `unzip`, `open-iscsi`), configures a 2 GB `/swapfile` for `t3.small` burst headroom, and installs official AWS CLI v2.
+2. **`k3s`**: Installs lightweight Kubernetes (`k3s`) with `--kubelet-arg=fail-swap-on=false`, waits for `coredns`, `local-path-provisioner`, `metrics-server`, and `traefik`, and installs `/usr/local/bin/refresh-ecr-secret.sh` + a 6-hour systemd timer (`carepoint-ecr-refresh.timer`) so the cluster's ECR `imagePullSecrets` stay fresh using the EC2 IAM instance profile.
+3. **`k8s_deploy`**: Validates non-placeholder secrets, templates manifests to `/opt/carepoint/k8s/`, creates `carepoint-secrets`, deploys PostgreSQL (`StatefulSet`), runs `alembic upgrade head` once via `Job/db-setup`, deploys `backend` + `frontend` + Traefik `Ingress` + CPU `HorizontalPodAutoscaler`s, optionally runs idempotent demo seeding (`seed_demo_data: true`), and checks `/`, `/health`, and `/openapi.json`.
 
-*(Firewall rules are managed directly by the Terraform AWS Security Group rather than host-level UFW.)*
+*(For the single-host Docker Compose workflow instead of k3s, run `ansible-playbook playbooks/deploy-compose.yml`.)*
+
+*(Firewall rules are managed directly by the Terraform AWS Security Group rather than host-level UFW; internal ports `5432`, `8000`, `8080`, and `6443` remain closed externally.)*
 
 ---
 
@@ -276,39 +281,40 @@ Role breakdown executed by [deploy.yml](../ansible/playbooks/deploy.yml):
 
 ### Viewing Logs & Service Status
 
-On the EC2 instance (as `ubuntu` in `/opt/carepoint`):
+On the EC2 instance (as `ubuntu`):
 
 ```bash
-docker compose --env-file deployment/.env -f deployment/compose.yaml ps
-docker compose --env-file deployment/.env -f deployment/compose.yaml logs -f --tail=100 backend nginx
+kubectl get nodes,pods,svc,ingress,hpa -o wide
+kubectl logs -l app=backend --tail=100
+kubectl logs job/db-setup
+systemctl status carepoint-ecr-refresh.timer --no-pager
 ```
 
 ### Restarting Services
 
 ```bash
-cd /opt/carepoint
-docker compose --env-file deployment/.env -f deployment/compose.yaml restart backend
+kubectl rollout restart deployment/backend
+kubectl rollout status deployment/backend
 ```
 
-(Nginx dynamically re-resolves Docker internal service DNS every `10s`, so backend restarts do not require restarting `nginx`.)
+*(For Compose deployments via `deploy-compose.yml`, manage containers under `/opt/carepoint` with `docker compose --env-file deployment/.env -f deployment/compose.yaml`.)*
 
 ### PostgreSQL Backup and Restore
 
 Create a compressed logical backup on the EC2 host:
 
 ```bash
-cd /opt/carepoint
-set -a && source deployment/.env && set +a
-docker compose --env-file deployment/.env -f deployment/compose.yaml exec -T db \
-  pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "carepoint_backup_$(date -u +%Y%m%dT%H%M%SZ).dump"
+source <(kubectl get configmap carepoint-config -o jsonpath='POSTGRES_USER={.data.POSTGRES_USER} POSTGRES_DB={.data.POSTGRES_DB}')
+kubectl exec -i postgres-0 -- \
+  pg_dump -U "${POSTGRES_USER:-carepoint}" -d "${POSTGRES_DB:-carepoint}" -Fc > "carepoint_backup_$(date -u +%Y%m%dT%H%M%SZ).dump"
 ```
 
-Restore a dump into a running healthy `db` container:
+Restore a dump into a running `postgres-0` pod:
 
 ```bash
 cat carepoint_backup_20261204T120000Z.dump | \
-  docker compose --env-file deployment/.env -f deployment/compose.yaml exec -T db \
-  pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists
+  kubectl exec -i postgres-0 -- \
+  pg_restore -U carepoint -d carepoint --clean --if-exists
 ```
 
 ---

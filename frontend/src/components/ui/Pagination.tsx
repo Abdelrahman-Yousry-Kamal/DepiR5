@@ -12,13 +12,13 @@ export function Pagination({ page, totalPages, total, onPageChange }: Pagination
   if (total === 0) return null;
 
   return (
-    <div className="px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 bg-slate-50/60">
+    <div className="px-4 py-3 border-t border-sage flex items-center justify-between text-[13px] text-muted bg-white">
       <span className="tabular-nums">
-        Page {page} of {totalPages} · {total} total
+        Page {page} of {totalPages} · {total} results
       </span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -27,7 +27,7 @@ export function Pagination({ page, totalPages, total, onPageChange }: Pagination
           Prev
         </Button>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}

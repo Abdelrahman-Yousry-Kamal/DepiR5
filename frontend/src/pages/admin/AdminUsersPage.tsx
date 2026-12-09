@@ -60,10 +60,10 @@ export function AdminUsersPage() {
       subtitle="Inspect registered accounts across roles and activate or deactivate platform access."
     >
       <div className="space-y-4">
-        <Card className="p-3">
-          <div className="flex flex-col sm:flex-row gap-2.5">
+        <Card className="p-3.5">
+          <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="h-4 w-4 text-muted absolute left-3 top-3" />
               <input
                 type="text"
                 value={search}
@@ -72,7 +72,7 @@ export function AdminUsersPage() {
                   setPage(1);
                 }}
                 placeholder="Search by full name or email..."
-                className="w-full rounded-md border border-slate-300/90 bg-white pl-9 pr-3 h-9 text-[13px] text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(16,24,40,0.03)] focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/15"
+                className="w-full rounded-[8px] border border-[#AFC4C0] bg-white pl-9 pr-3 h-10 text-sm text-ink placeholder:text-[#86999D] focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
               />
             </div>
             <select
@@ -82,7 +82,7 @@ export function AdminUsersPage() {
                 setRoleFilter(e.target.value);
                 setPage(1);
               }}
-              className="sm:w-44 rounded-md border border-slate-300/90 bg-white px-3 h-9 text-[13px] text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+              className="sm:w-44 rounded-[8px] border border-[#AFC4C0] bg-white px-3 h-10 text-sm text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
             >
               <option value="">All roles</option>
               <option value="patient">Patients</option>
@@ -109,37 +109,37 @@ export function AdminUsersPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                      <th className="py-2.5 px-4">User</th>
-                      <th className="py-2.5 px-4">Role</th>
-                      <th className="py-2.5 px-4">Clinical Info</th>
-                      <th className="py-2.5 px-4">Joined</th>
-                      <th className="py-2.5 px-4">Account Status</th>
-                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">User</th>
+                      <th className="py-3 px-4">Role</th>
+                      <th className="py-3 px-4">Clinical Info</th>
+                      <th className="py-3 px-4">Joined</th>
+                      <th className="py-3 px-4">Account Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.items.map((u) => {
                       const isSelf = currentUser?.id === u.id;
                       return (
-                        <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-2.5 px-4">
+                        <tr key={u.id} className="hover:bg-brand-50/40 transition-colors">
+                          <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
-                              <div className="h-7 w-7 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                              <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                                 {getInitials(u.full_name)}
                               </div>
                               <div>
-                                <p className="font-medium text-slate-900">{u.full_name}</p>
-                                <p className="text-xs text-slate-500">{u.email}</p>
+                                <p className="font-semibold text-ink">{u.full_name}</p>
+                                <p className="text-xs text-muted">{u.email}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-2.5 px-4">
+                          <td className="py-3 px-4">
                             <Badge tone="neutral" dot={false}>
                               {u.role}
                             </Badge>
                           </td>
-                          <td className="py-2.5 px-4 text-xs text-slate-600">
+                          <td className="py-3 px-4 text-xs text-muted">
                             {u.role === "doctor" ? (
                               <div className="flex items-center gap-1.5">
                                 <span>{u.specialty}</span>
@@ -153,7 +153,7 @@ export function AdminUsersPage() {
                               "—"
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-xs text-slate-500 tabular-nums">
+                          <td className="py-3 px-4 text-xs text-muted tabular-nums">
                             {formatUtcDate(u.created_at)}
                           </td>
                           <td className="py-2.5 px-4">

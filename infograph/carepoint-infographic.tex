@@ -1,0 +1,380 @@
+% !TEX program = pdflatex
+% Carepoint Whole-Repository Visual Infographic
+% Designed following the 7 Essential Rules of Infographic Design:
+%   1. One clear story (Hook -> 3 Roles -> 4-Stage Cloud Flow -> Data Charts -> Conclusion)
+%   2. Rule of 3 colors + traffic-light alert red for locked internal ports
+%   3. Generous negative space on a vertical scrolling canvas (24cm x 48cm, single page)
+%   4. Clean 3-font hierarchy (Helvetica headers/body, Palatino italic story notes, Courier code)
+%   5. Visual icons, pipeline steps, bar chart, and HPA/firewall gauges
+%   6. Bold visual hierarchy + fine-print sources in bottom-right corner
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\usepackage{mathpazo}
+\usepackage{courier}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[paperwidth=24cm, paperheight=48cm, margin=1.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric}
+\usepackage[most]{tcolorbox}
+
+% Strict Rule-of-3 Palette (+ Alert Red reserved strictly for closed ports)
+\definecolor{cpDark}{HTML}{0D3C43}
+\definecolor{cpBrand}{HTML}{124E57}
+\definecolor{cpPulse}{HTML}{3FD0A5}
+\definecolor{cpCanvas}{HTML}{F6F8F7}
+\definecolor{cpSage}{HTML}{CADFD7}
+\definecolor{cpMint}{HTML}{EEF5F4}
+\definecolor{cpOkBg}{HTML}{DDF3E7}
+\definecolor{cpOkInk}{HTML}{1E7A4F}
+\definecolor{cpBadBg}{HTML}{FBE0DD}
+\definecolor{cpBadInk}{HTML}{B3261E}
+\definecolor{cpInk}{HTML}{132226}
+\definecolor{cpMuted}{HTML}{5B6E72}
+
+\pagestyle{empty}
+\pagecolor{cpCanvas}
+\color{cpInk}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% Typography helpers (3 harmonious built-in Overleaf fonts)
+\newcommand{\story}[1]{{\fontfamily{ppl}\selectfont\itshape #1}}
+\newcommand{\code}[1]{{\ttfamily\small #1}}
+\newcommand{\sechead}[2]{%
+  \begin{center}
+    {\color{cpOkInk}\scriptsize\bfseries #1}\par\vspace{2pt}
+    {\color{cpDark}\fontsize{17}{20}\selectfont\bfseries #2}\par\vspace{5pt}
+    \tikz \draw[cpPulse, line width=2.2pt] (0,0) -- (2.2,0);
+  \end{center}
+}
+\newcommand{\pill}[3]{%
+  \tcbox[on line, boxrule=0pt, boxsep=0pt, left=7pt, right=7pt, top=3pt, bottom=3pt, arc=6pt, colback=#1]{\scriptsize\bfseries\color{#2}#3}%
+}
+
+\tcbset{
+  cleanbox/.style={
+    enhanced,
+    colback=white,
+    colframe=cpSage,
+    boxrule=0.9pt,
+    arc=8pt,
+    left=12pt, right=12pt, top=11pt, bottom=11pt,
+    before skip=0pt, after skip=0pt,
+  }
+}
+
+\begin{document}
+
+% ==============================================================================
+% 1. THE HOOK — ONE BIG IDEA
+% ==============================================================================
+\begin{tcolorbox}[
+  enhanced,
+  colback=cpDark,
+  colframe=cpDark,
+  arc=10pt,
+  left=18pt, right=18pt, top=16pt, bottom=16pt,
+  boxrule=0pt
+]
+  \begin{minipage}[c]{0.68\textwidth}
+    \begin{tikzpicture}[baseline=(brand.base)]
+      \draw[white, line width=4pt] (0,0) circle (0.30cm);
+      \draw[cpPulse, line width=4pt] ([shift=(-48:0.30cm)]0,0) arc (-48:48:0.30cm);
+      \node[anchor=west, text=cpPulse, font=\normalsize\bfseries] (brand) at (0.55,0) {CAREPOINT MONOREPO INFOGRAPHIC};
+    \end{tikzpicture}
+    \par\vspace{8pt}
+    {\color{white}\fontsize{24}{28}\selectfont\bfseries One Codebase. Three Workspaces.\\Self-Scaling on AWS.}
+    \par\vspace{7pt}
+    {\color{cpSage}\normalsize\story{How React, FastAPI, PostgreSQL, Docker, Terraform, Ansible, and k3s work as a single conflict-free clinical pipeline.}}
+  \end{minipage}%
+  \hfill%
+  \begin{minipage}[c]{0.29\textwidth}
+    \raggedleft
+    \begin{tikzpicture}[x=1cm, y=1cm]
+      \draw[cpBrand, line width=1pt] (0,0) -- (5.2,0);
+      \draw[cpPulse, line width=2.2pt, line join=round]
+        (0,0.4) -- (1.4,0.4) -- (1.68,0.92) -- (1.98,-0.15) -- (2.32,1.25) -- (2.62,0.12) -- (2.88,0.4) -- (5.2,0.4);
+    \end{tikzpicture}
+    \par\vspace{8pt}
+    \pill{cpPulse}{cpDark}{LIVE ON AWS EU-NORTH-1}
+  \end{minipage}
+\end{tcolorbox}
+
+\vspace{16pt}
+
+% Three Hero Hook Numbers (negative-space KPI strip)
+\begin{minipage}[t]{0.315\textwidth}
+  \centering
+  {\color{cpDark}\fontsize{34}{36}\selectfont\bfseries 33}\hspace{4pt}{\color{cpOkInk}\Large\bfseries APIs}
+  \par\vspace{3pt}
+  \tikz \draw[cpPulse, line width=2.5pt] (0,0) -- (2.6,0);
+  \par\vspace{5pt}
+  {\small\textbf{Atomic Scheduling Core}}\\
+  {\footnotesize\color{cpMuted}FastAPI + 8 Postgres tables lock slots}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.315\textwidth}
+  \centering
+  {\color{cpDark}\fontsize{34}{36}\selectfont\bfseries 21}\hspace{4pt}{\color{cpOkInk}\Large\bfseries Pages}
+  \par\vspace{3pt}
+  \tikz \draw[cpPulse, line width=2.5pt] (0,0) -- (2.6,0);
+  \par\vspace{5pt}
+  {\small\textbf{Role-Isolated Care UI}}\\
+  {\footnotesize\color{cpMuted}Patient, Doctor \& Admin React portals}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.315\textwidth}
+  \centering
+  {\color{cpDark}\fontsize{34}{36}\selectfont\bfseries 2--6}\hspace{4pt}{\color{cpOkInk}\Large\bfseries Pods}
+  \par\vspace{3pt}
+  \tikz \draw[cpPulse, line width=2.5pt] (0,0) -- (2.6,0);
+  \par\vspace{5pt}
+  {\small\textbf{Zero-Touch Cloud Scale}}\\
+  {\footnotesize\color{cpMuted}Terraform + Ansible deploy k3s HPA}
+\end{minipage}
+
+\vspace{22pt}
+
+% ==============================================================================
+% 2. ACT 1 — WHO IT SERVES (3 VISUAL ROLE CARDS)
+% ==============================================================================
+\sechead{ACT 1 $\cdot$ THE CLINICAL STORY}{Three Users, Strict Record Boundaries}
+
+\vspace{10pt}
+
+\begin{minipage}[t]{0.318\textwidth}
+\begin{tcolorbox}[cleanbox, equal height group=roles]
+  \centering
+  \begin{tikzpicture}
+    \fill[cpMint] (0,0) circle (0.58cm);
+    \draw[cpBrand, line width=1.4pt] (0,0.14) circle (0.17cm);
+    \draw[cpBrand, line width=1.4pt] (-0.28,-0.28) arc (180:0:0.28cm and 0.18cm);
+  \end{tikzpicture}
+  \par\vspace{6pt}
+  {\color{cpDark}\large\bfseries Patient}\\
+  {\footnotesize\color{cpMuted}\story{Discovers care \& tracks records}}
+  \par\vspace{7pt}
+  {\footnotesize Books verified UTC slots and views read-only clinical notes and prescriptions.}
+  \par\vspace{8pt}
+  \pill{cpMint}{cpBrand}{6 UI Pages}\hspace{4pt}\pill{cpOkBg}{cpOkInk}{No Double-Booking}
+\end{tcolorbox}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.318\textwidth}
+\begin{tcolorbox}[cleanbox, equal height group=roles]
+  \centering
+  \begin{tikzpicture}
+    \fill[cpMint] (0,0) circle (0.58cm);
+    \draw[cpPulse, line width=3pt] (0,-0.25) -- (0,0.25);
+    \draw[cpPulse, line width=3pt] (-0.25,0) -- (0.25,0);
+  \end{tikzpicture}
+  \par\vspace{6pt}
+  {\color{cpDark}\large\bfseries Doctor}\\
+  {\footnotesize\color{cpMuted}\story{Manages visits \& treatment}}
+  \par\vspace{7pt}
+  {\footnotesize Publishes weekly UTC windows, completes visits, writes notes \& issues multi-item Rx.}
+  \par\vspace{8pt}
+  \pill{cpMint}{cpBrand}{7 UI Pages}\hspace{4pt}\pill{cpMint}{cpBrand}{License Gated}
+\end{tcolorbox}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.318\textwidth}
+\begin{tcolorbox}[cleanbox, equal height group=roles]
+  \centering
+  \begin{tikzpicture}
+    \fill[cpDark] (0,0) circle (0.58cm);
+    \draw[cpPulse, line width=1.8pt] (-0.22,0) -- (-0.06,-0.16) -- (0.24,0.16);
+  \end{tikzpicture}
+  \par\vspace{6pt}
+  {\color{cpDark}\large\bfseries Administrator}\\
+  {\footnotesize\color{cpMuted}\story{Governs trust \& moderation}}
+  \par\vspace{7pt}
+  {\footnotesize Approves clinician licenses, moderates accounts, and audits platform KPIs.}
+  \par\vspace{8pt}
+  \pill{cpMint}{cpBrand}{4 UI Pages}\hspace{4pt}\pill{cpBadBg}{cpBadInk}{No Private Notes}
+\end{tcolorbox}
+\end{minipage}
+
+\vspace{22pt}
+
+% ==============================================================================
+% 3. ACT 2 — THE STORYLINE PIPELINE (CODE -> CLOUD -> AUTOSCALING)
+% ==============================================================================
+\sechead{ACT 2 $\cdot$ THE ENGINEERING PIPELINE}{From Monorepo Source to Self-Healing Kubernetes}
+
+\vspace{10pt}
+
+\begin{tcolorbox}[cleanbox, left=14pt, right=14pt, top=14pt, bottom=14pt]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  stepnum/.style={
+    circle, fill=cpDark, text=cpPulse, minimum size=0.95cm, font=\normalsize\bfseries
+  },
+  stagecard/.style={
+    draw=cpSage, rounded corners=7pt, fill=cpCanvas, line width=0.9pt,
+    minimum height=2.05cm, text width=16.4cm, inner xsep=12pt, inner ysep=8pt, align=left
+  },
+  arrowdown/.style={-{Stealth[length=6pt]}, line width=1.6pt, color=cpPulse}
+]
+
+% Stage 1
+\node[stagecard] (s1) at (0,0) {
+  {\color{cpDark}\normalsize\bfseries PACK: Docker Multi-Stage Containers} \hfill \pill{cpMint}{cpBrand}{\texttt{docker/} + \texttt{frontend/} + \texttt{backend/}}\par\vspace{4pt}
+  {\small Builds non-root images: \textbf{FastAPI API} (UID \texttt{10001}, \texttt{:8000}) and \textbf{React Nginx SPA} (UID \texttt{101}, \texttt{:8080}, relative \texttt{/api}).}\\[2pt]
+  {\footnotesize\color{cpMuted} Same images run locally in 4-network Docker Compose (\texttt{deployment/}) and in AWS EC2 Kubernetes.}
+};
+\node[stepnum, left=0.55cm of s1] (n1) {01};
+
+% Stage 2
+\node[stagecard, below=0.55cm of s1] (s2) {
+  {\color{cpDark}\normalsize\bfseries PROVISION: Terraform Infrastructure in \texttt{eu-north-1}} \hfill \pill{cpMint}{cpBrand}{\texttt{terraform/} (20 Resources)}\par\vspace{4pt}
+  {\small Creates isolated VPC (\texttt{10.0.0.0/16}), locked Security Group, \texttt{t3.small} EC2 + EIP, ECR repos, and IAM pull role.}\\[2pt]
+  {\footnotesize\color{cpMuted} Auto-renders \texttt{ansible/inventory/hosts.ini} cleanly via \texttt{inventory.tf} --- zero manual IP copying.}
+};
+\node[stepnum, left=0.55cm of s2] (n2) {02};
+
+% Stage 3
+\node[stagecard, below=0.55cm of s2] (s3) {
+  {\color{cpDark}\normalsize\bfseries AUTOMATE: Idempotent Ansible Deployment} \hfill \pill{cpMint}{cpBrand}{\texttt{ansible/} (5 Roles)}\par\vspace{4pt}
+  {\small Configures 2 GB swap, installs \texttt{k3s} + \texttt{node\_exporter} (\texttt{:9100}), and runs a \textbf{6h ECR refresh timer} via IMDSv2.}\\[2pt]
+  {\footnotesize\color{cpMuted} Gates Postgres via \texttt{kubectl diff}, runs \texttt{db-setup} once, verifies \texttt{/health}, and converges at \texttt{changed=0}.}
+};
+\node[stepnum, left=0.55cm of s3] (n3) {03};
+
+% Stage 4
+\node[stagecard, below=0.55cm of s3, fill=cpMint, draw=cpBrand] (s4) {
+  {\color{cpDark}\normalsize\bfseries SCALE: k3s Traefik Ingress, StatefulSet \& HPA} \hfill \pill{cpOkBg}{cpOkInk}{\texttt{k8s/} (8 Manifests)}\par\vspace{4pt}
+  {\small Traefik routes \texttt{/api}, \texttt{/health}, \texttt{/docs}, \texttt{/} to stateless pods while \texttt{metrics-server} scales \textbf{2--6 Backend} \& \textbf{2--4 Frontend}.}\\[2pt]
+  {\footnotesize\color{cpMuted} Postgres 16 persists on a 5 GiB \texttt{local-path} PVC; omitted Deployment \texttt{replicas} prevent deploy resets.}
+};
+\node[stepnum, left=0.55cm of s4] (n4) {04};
+
+% Spine connectors
+\draw[arrowdown] (n1.south) -- (n2.north);
+\draw[arrowdown] (n2.south) -- (n3.north);
+\draw[arrowdown] (n3.south) -- (n4.north);
+
+\end{tikzpicture}
+\end{tcolorbox}
+
+\vspace{22pt}
+
+% ==============================================================================
+% 4. ACT 3 — DATA VISUALIZATIONS (FOOTPRINT BAR CHART + SECURITY / HPA GAUGE)
+% ==============================================================================
+\sechead{ACT 3 $\cdot$ PROOF IN NUMBERS}{Repository Scale, Autoscaling \& Locked Security Perimeter}
+
+\vspace{10pt}
+
+% Left Card: TikZ Horizontal Bar Chart
+\begin{minipage}[t]{0.485\textwidth}
+\begin{tcolorbox}[cleanbox, equal height group=dataviz]
+  {\color{cpDark}\normalsize\bfseries Codebase \& Automation Footprint}\par
+  {\footnotesize\color{cpMuted} Verified component counts across all layers}\par\vspace{10pt}
+  \begin{tikzpicture}[x=0.125cm, y=0.72cm]
+    % Bars (track 0..35 -> 4.38cm; aligned numbers at 36.2 inside 9.5cm inner width)
+    \foreach \idx/\lbl/\val/\col in {
+      5/{REST API Endpoints}/33/cpDark,
+      4/{Frontend UI Routes}/21/cpBrand,
+      3/{Automated Tests}/20/cpPulse,
+      2/{Terraform Resources}/20/cpBrand,
+      1/{DB Tables / K8s Files}/8/cpOkInk,
+      0/{Ansible Roles}/5/cpMuted
+    }{
+      \node[anchor=east, font=\footnotesize\bfseries, text=cpInk] at (-0.8, \idx) {\lbl};
+      \fill[cpMint, rounded corners=3pt] (0, \idx-0.26) rectangle (35, \idx+0.26);
+      \fill[\col, rounded corners=3pt] (0, \idx-0.26) rectangle (\val, \idx+0.26);
+      \node[anchor=west, font=\footnotesize\bfseries, text=cpDark] at (36.2, \idx) {\val};
+    }
+  \end{tikzpicture}
+\end{tcolorbox}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.485\textwidth}
+\begin{tcolorbox}[cleanbox, equal height group=dataviz]
+  {\color{cpDark}\normalsize\bfseries HPA Elasticity \& Firewall Rules}\par
+  {\footnotesize\color{cpMuted} Live scaling thresholds \& AWS Security Group state}\par\vspace{10pt}
+
+  % HPA Scale Visual
+  {\footnotesize\bfseries Backend API Autoscaling (70\% CPU Target)}\par\vspace{3pt}
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \fill[cpMint, rounded corners=3pt] (0,0) rectangle (8.2,0.44);
+    \fill[cpDark, rounded corners=3pt] (0,0) rectangle (2.7,0.44);
+    \fill[cpPulse, rounded corners=3pt] (2.7,0) rectangle (8.2,0.44);
+    \node[anchor=west, font=\scriptsize\bfseries, text=white] at (0.15,0.22) {Min: 2 Pods};
+    \node[anchor=east, font=\scriptsize\bfseries, text=cpDark] at (8.05,0.22) {Scales up to 6 Pods};
+  \end{tikzpicture}
+
+  \par\vspace{7pt}
+  {\footnotesize\bfseries Frontend SPA Autoscaling (75\% CPU Target)}\par\vspace{3pt}
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \fill[cpMint, rounded corners=3pt] (0,0) rectangle (8.2,0.44);
+    \fill[cpBrand, rounded corners=3pt] (0,0) rectangle (4.1,0.44);
+    \fill[cpPulse, rounded corners=3pt] (4.1,0) rectangle (8.2,0.44);
+    \node[anchor=west, font=\scriptsize\bfseries, text=white] at (0.15,0.22) {Min: 2 Pods};
+    \node[anchor=east, font=\scriptsize\bfseries, text=cpDark] at (8.05,0.22) {Scales up to 4 Pods};
+  \end{tikzpicture}
+
+  \par\vspace{10pt}
+  {\footnotesize\bfseries External TCP Port Exposure (Verified)}\par\vspace{4pt}
+  \pill{cpOkBg}{cpOkInk}{80 / 443 OPEN (Ingress)}\hspace{4pt}\pill{cpMint}{cpBrand}{22 / 9100 Opt-In}\par\vspace{4pt}
+  \pill{cpBadBg}{cpBadInk}{5432 DB CLOSED}\hspace{4pt}\pill{cpBadBg}{cpBadInk}{8000 API CLOSED}\par\vspace{4pt}
+  \pill{cpBadBg}{cpBadInk}{8080 SPA CLOSED}\hspace{4pt}\pill{cpBadBg}{cpBadInk}{6443 K8s CLOSED}
+\end{tcolorbox}
+\end{minipage}
+
+\vspace{22pt}
+
+% ==============================================================================
+% 5. CONCLUSION BANNER & FINE-PRINT REPO MAP
+% ==============================================================================
+\begin{tcolorbox}[
+  enhanced,
+  colback=cpDark,
+  colframe=cpDark,
+  arc=10pt,
+  left=18pt, right=18pt, top=14pt, bottom=14pt,
+  boxrule=0pt
+]
+  \begin{center}
+    {\color{cpPulse}\scriptsize\bfseries KEY TAKEAWAY}\par\vspace{3pt}
+    {\color{white}\fontsize{16}{19}\selectfont\bfseries Every Commit Builds Cleanly, Provisions Zero Static Keys \& Scales Automatically}
+  \end{center}
+  \par\vspace{10pt}
+  \begin{minipage}[t]{0.31\textwidth}
+    {\color{cpPulse}\small\bfseries Safe Concurrency}\\
+    {\color{cpSage}\footnotesize \texttt{SELECT ... FOR UPDATE} row locks + partial unique index guarantee zero double-bookings.}
+  \end{minipage}%
+  \hfill%
+  \begin{minipage}[t]{0.31\textwidth}
+    {\color{cpPulse}\small\bfseries Least-Privilege Cloud}\\
+    {\color{cpSage}\footnotesize Non-root UIDs (\texttt{10001}/\texttt{101}), IMDSv2 IAM ECR pulls, and locked internal network planes.}
+  \end{minipage}%
+  \hfill%
+  \begin{minipage}[t]{0.31\textwidth}
+    {\color{cpPulse}\small\bfseries Idempotent Operations}\\
+    {\color{cpSage}\footnotesize Repeated Ansible runs converge at \texttt{changed=0} without interrupting running workloads or HPA.}
+  \end{minipage}
+\end{tcolorbox}
+
+\vspace{12pt}
+
+% Fine-Print Repository Map & Documentation Sources (bottom-right Rule 6)
+\begin{minipage}[t]{0.42\textwidth}
+  {\scriptsize\color{cpMuted}\textbf{Verified Stack}: Python 3.12 $\cdot$ FastAPI $\cdot$ Postgres 16 $\cdot$ React 18 $\cdot$ Docker $\cdot$ Terraform $\cdot$ Ansible $\cdot$ k3s}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.55\textwidth}
+  \raggedleft
+  {\scriptsize\color{cpMuted}\textbf{Repository Tree \& Docs}: \code{backend/} $\cdot$ \code{frontend/} $\cdot$ \code{docker/} $\cdot$ \code{deployment/} $\cdot$ \code{terraform/} $\cdot$ \code{ansible/} $\cdot$ \code{k8s/} $\cdot$ \code{infograph/} \\
+  Sources: \code{docs/architecture.md}, \code{api.md}, \code{deployment.md}, \code{kubernetes.md}, \code{infrastructure-flow.md}, \code{monitoring-alerts.md}}
+\end{minipage}
+
+\end{document}
