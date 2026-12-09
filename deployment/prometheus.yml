@@ -40,8 +40,9 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-          - http://frontend:80          # change to your real services
+          - http://frontend:8080
           - http://backend:8000/health
+          - http://nginx:80
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

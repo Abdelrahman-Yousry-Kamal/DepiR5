@@ -235,24 +235,29 @@ services:
         condition: service_healthy
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:latest
+    image: prom/blackbox-exporter
     container_name: carepoint-blackbox-exporter
     restart: unless-stopped
     volumes:
       - ./blackbox.yaml:/etc/blackbox_exporter/config.yaml:ro
+    command:
+      - "--config.file=/etc/blackbox_exporter/config.yaml"  
     networks:
       - monitoring_net
       - frontend_net
       - backend_net
+      - public    
 
   alertmanager:
-    image: prom/alertmanager:latest
+    image: prom/alertmanager
     container_name: carepoint-alertmanager
     restart: unless-stopped
     ports:
       - "127.0.0.1:9094:9093"
     volumes:
       - ./alertmanager/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yaml"  
     networks:
     - monitoring_net
     - public
