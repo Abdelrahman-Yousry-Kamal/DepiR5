@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, CheckCircle2, Phone } from "lucide-react";
+import { ArrowLeft, Calendar, Phone } from "lucide-react";
 import { AppShell } from "../../components/layout/AppShell";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -58,27 +58,26 @@ export function DoctorProfilePage() {
                 <Badge tone="info" dot={false}>
                   {doctorQuery.data.specialty}
                 </Badge>
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50/90 border border-emerald-200/90 rounded px-2 py-0.5 font-medium">
-                  <CheckCircle2 className="h-3 w-3" />
+                <Badge tone="success">
                   Verified Clinician
-                </span>
-                <span className="text-xs text-slate-500 font-mono">
+                </Badge>
+                <span className="text-xs text-muted font-mono">
                   License: {doctorQuery.data.license_number}
                 </span>
               </div>
 
               <div>
-                <h3 className="text-xs font-medium uppercase tracking-wider text-slate-500 mb-1">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                   Biography
                 </h3>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-ink leading-relaxed">
                   {doctorQuery.data.bio || "No biography provided."}
                 </p>
               </div>
 
               {doctorQuery.data.phone && (
-                <div className="pt-2 border-t border-slate-200 flex items-center gap-2 text-xs text-slate-600">
-                  <Phone className="h-3.5 w-3.5 text-slate-400" />
+                <div className="pt-3 border-t border-brand-50 flex items-center gap-2 text-xs text-muted">
+                  <Phone className="h-3.5 w-3.5 text-brand-600" />
                   <span>Clinic contact: {doctorQuery.data.phone}</span>
                 </div>
               )}
@@ -96,16 +95,16 @@ export function DoctorProfilePage() {
                 description="This clinician has not added weekly hours yet."
               />
             ) : (
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-brand-50">
                 {doctorQuery.data.availability_slots.map((slot) => (
                   <div
                     key={slot.id}
                     className="px-4 py-2.5 flex items-center justify-between text-sm"
                   >
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-ink">
                       {formatDayOfWeek(slot.day_of_week)}
                     </span>
-                    <span className="text-xs text-slate-600 tabular-nums font-mono">
+                    <span className="text-xs font-semibold text-brand-700 bg-brand-100/70 px-2 py-0.5 rounded-md tabular-nums">
                       {formatTimeShort(slot.start_time)} – {formatTimeShort(slot.end_time)}
                     </span>
                   </div>

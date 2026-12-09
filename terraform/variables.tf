@@ -58,16 +58,22 @@ variable "ssh_private_key_path" {
   default     = "~/.ssh/carepoint"
 }
 
-# the learner lab doesn't allow creating iam roles,
-# it gives us LabInstanceProfile (LabRole) that can already pull from ECR
+# Leave empty on standard AWS accounts so Terraform creates a scoped ECR-pull IAM role.
+# Set to "LabInstanceProfile" only when deploying in AWS Academy Learner Labs.
 variable "instance_profile_name" {
-  description = "Existing instance profile attached to the EC2"
+  description = "Optional existing instance profile name (empty creates one with ECR read access)"
   type        = string
-  default     = "LabInstanceProfile"
+  default     = ""
 }
 
 # no default on purpose, terraform will ask for it if it's not in terraform.tfvars
 variable "my_ip_cidr" {
   description = "Your public IP in CIDR form, SSH is only allowed from here (example: 41.33.10.5/32)"
   type        = string
+}
+
+variable "demo_monitoring_ports" {
+  description = "Optional extra TCP ports exposed for monitoring demos (e.g. [9100, 9090, 3000])"
+  type        = list(number)
+  default     = []
 }

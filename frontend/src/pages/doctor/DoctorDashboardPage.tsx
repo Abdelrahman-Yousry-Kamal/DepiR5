@@ -5,6 +5,7 @@ import { AppShell } from "../../components/layout/AppShell";
 import { Badge, statusTone } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardHeader } from "../../components/ui/Card";
+import { KpiStrip } from "../../components/ui/KpiStrip";
 import { EmptyState, ErrorState, LoadingState } from "../../components/ui/States";
 import { apiRequest, ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
@@ -72,19 +73,19 @@ export function DoctorDashboardPage() {
       <div className="space-y-5">
         {verificationStatus !== "approved" && (
           <div
-            className={`rounded-md border px-4 py-3 flex items-start gap-2.5 text-sm ${
+            className={`rounded-[10px] border px-4 py-3 flex items-start gap-2.5 text-sm ${
               verificationStatus === "pending"
-                ? "border-amber-200 bg-amber-50/90 text-amber-900"
-                : "border-red-200 bg-red-50/90 text-red-900"
+                ? "border-[#FCEFCB] bg-[#FCEFCB] text-[#8A5A00]"
+                : "border-[#E3B1AC] bg-[#FBE0DD] text-[#B3261E]"
             }`}
           >
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <div>
-              <p className="font-medium text-[13px]">
+              <p className="font-semibold text-[13px]">
                 Account Verification:{" "}
                 <span className="capitalize">{verificationStatus}</span>
               </p>
-              <p className="text-xs mt-0.5 opacity-90">
+              <p className="text-xs mt-0.5">
                 {verificationStatus === "pending"
                   ? "Your credentials are under administrator review. You can configure your weekly availability now; patients can book once approved."
                   : "Your clinician verification was rejected. Please review your profile credentials or contact an administrator."}
@@ -93,32 +94,13 @@ export function DoctorDashboardPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 bg-white border border-slate-200/90 rounded-md shadow-card divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
-          <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-              Upcoming Consultations
-            </p>
-            <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-              {upcomingQuery.data?.total ?? "—"}
-            </p>
-          </div>
-          <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-              Completed Consultations
-            </p>
-            <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-              {completedQuery.data?.total ?? "—"}
-            </p>
-          </div>
-          <div className="px-4 py-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-              Weekly Availability Blocks
-            </p>
-            <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-              {availabilityQuery.data?.length ?? "—"}
-            </p>
-          </div>
-        </div>
+        <KpiStrip
+          items={[
+            { label: "Upcoming Consultations", value: upcomingQuery.data?.total ?? "—" },
+            { label: "Completed Consultations", value: completedQuery.data?.total ?? "—" },
+            { label: "Weekly Availability Blocks", value: availabilityQuery.data?.length ?? "—" },
+          ]}
+        />
 
         <Card>
           <CardHeader
@@ -127,7 +109,7 @@ export function DoctorDashboardPage() {
             action={
               <Link
                 to="/doctor/appointments"
-                className="text-xs font-medium text-brand-700 hover:text-brand-800 inline-flex items-center gap-1"
+                className="text-xs font-semibold text-brand-600 hover:text-brand-800 inline-flex items-center gap-1"
               >
                 Manage all <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -155,40 +137,40 @@ export function DoctorDashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                    <th className="py-2.5 px-4">Patient</th>
-                    <th className="py-2.5 px-4">Date &amp; Time (UTC)</th>
-                    <th className="py-2.5 px-4">Reason</th>
-                    <th className="py-2.5 px-4">Status</th>
-                    <th className="py-2.5 px-4 text-right">Actions</th>
+                  <tr className="border-b border-sage text-xs font-semibold text-muted">
+                    <th className="py-3 px-4">Patient</th>
+                    <th className="py-3 px-4">Date &amp; Time (UTC)</th>
+                    <th className="py-3 px-4">Reason</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                <tbody className="divide-y divide-brand-50 text-sm">
                   {upcomingQuery.data.items.map((appt) => (
-                    <tr key={appt.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={appt.id} className="hover:bg-brand-50/40 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-7 w-7 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                          <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                             {getInitials(appt.patient.full_name)}
                           </div>
                           <div>
                             <Link
                               to={`/doctor/patients/${appt.patient_id}`}
-                              className="font-medium text-slate-900 hover:text-brand-700"
+                              className="font-semibold text-ink hover:text-brand-700"
                             >
                               {appt.patient.full_name}
                             </Link>
-                            <p className="text-xs text-slate-500">{appt.patient.email}</p>
+                            <p className="text-xs text-muted">{appt.patient.email}</p>
                           </div>
                         </div>
                       </td>
                       <td className="py-3 px-4 tabular-nums">
-                        <p className="font-medium text-slate-800">{formatUtcDate(appt.scheduled_at)}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="font-medium text-ink">{formatUtcDate(appt.scheduled_at)}</p>
+                        <p className="text-xs text-muted">
                           {formatUtcTimeOnly(appt.scheduled_at)} UTC · {appt.duration} min
                         </p>
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-600 max-w-xs truncate">
+                      <td className="py-3 px-4 text-[13px] text-muted max-w-xs truncate">
                         {appt.reason || "—"}
                       </td>
                       <td className="py-3 px-4">

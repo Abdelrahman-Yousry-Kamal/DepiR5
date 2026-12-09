@@ -45,22 +45,22 @@ export function DoctorPatientDetailPage() {
             <CardHeader title="Patient Demographics" />
             <div className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-sm">
               <div>
-                <p className="text-xs text-slate-500">Full Name</p>
-                <p className="font-medium text-slate-900 mt-0.5">{query.data.full_name}</p>
+                <p className="text-xs text-muted">Full Name</p>
+                <p className="font-semibold text-ink mt-0.5">{query.data.full_name}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Date of Birth</p>
-                <p className="font-medium text-slate-900 mt-0.5 tabular-nums">
+                <p className="text-xs text-muted">Date of Birth</p>
+                <p className="font-semibold text-ink mt-0.5 tabular-nums">
                   {query.data.date_of_birth || "—"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Phone</p>
-                <p className="font-medium text-slate-900 mt-0.5">{query.data.phone || "—"}</p>
+                <p className="text-xs text-muted">Phone</p>
+                <p className="font-semibold text-ink mt-0.5">{query.data.phone || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Address</p>
-                <p className="font-medium text-slate-900 mt-0.5">{query.data.address || "—"}</p>
+                <p className="text-xs text-muted">Address</p>
+                <p className="font-semibold text-ink mt-0.5">{query.data.address || "—"}</p>
               </div>
             </div>
           </Card>
@@ -79,21 +79,21 @@ export function DoctorPatientDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                    <th className="py-2 px-4">Scheduled (UTC)</th>
-                    <th className="py-2 px-4">Duration</th>
-                    <th className="py-2 px-4">Reason</th>
-                    <th className="py-2 px-4">Status</th>
+                  <tr className="border-b border-sage text-xs font-semibold text-muted">
+                    <th className="py-2.5 px-4">Scheduled (UTC)</th>
+                    <th className="py-2.5 px-4">Duration</th>
+                    <th className="py-2.5 px-4">Reason</th>
+                    <th className="py-2.5 px-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 text-sm">
+                <tbody className="divide-y divide-brand-50 text-sm">
                   {query.data.appointments.map((appt) => (
-                    <tr key={appt.id}>
-                      <td className="py-2.5 px-4 tabular-nums text-xs sm:text-sm">
+                    <tr key={appt.id} className="hover:bg-brand-50/40">
+                      <td className="py-2.5 px-4 tabular-nums text-xs sm:text-sm font-medium text-ink">
                         {formatUtcDateTime(appt.scheduled_at)}
                       </td>
-                      <td className="py-2.5 px-4 tabular-nums">{appt.duration} min</td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600">
+                      <td className="py-2.5 px-4 tabular-nums text-muted">{appt.duration} min</td>
+                      <td className="py-2.5 px-4 text-xs text-muted">
                         {appt.reason || "—"}
                       </td>
                       <td className="py-2.5 px-4">
@@ -109,16 +109,16 @@ export function DoctorPatientDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card>
               <CardHeader title="Consultation Notes" />
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-brand-50">
                 {query.data.consultation_notes.length === 0 ? (
-                  <p className="p-4 text-xs text-slate-500">No consultation notes recorded.</p>
+                  <p className="p-4 text-xs text-muted">No consultation notes recorded.</p>
                 ) : (
                   query.data.consultation_notes.map((n) => (
                     <div key={n.id} className="p-4 space-y-1.5">
-                      <p className="text-xs text-slate-400 tabular-nums">
+                      <p className="text-xs text-muted tabular-nums">
                         {formatUtcDateTime(n.scheduled_at)}
                       </p>
-                      <p className="text-sm text-slate-800 whitespace-pre-wrap">{n.notes}</p>
+                      <p className="text-sm text-ink whitespace-pre-wrap">{n.notes}</p>
                     </div>
                   ))
                 )}
@@ -127,25 +127,25 @@ export function DoctorPatientDetailPage() {
 
             <Card>
               <CardHeader title="Prescriptions" />
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-brand-50">
                 {query.data.prescriptions.length === 0 ? (
-                  <p className="p-4 text-xs text-slate-500">No prescriptions issued.</p>
+                  <p className="p-4 text-xs text-muted">No prescriptions issued.</p>
                 ) : (
                   query.data.prescriptions.map((rx) => (
                     <div key={rx.id} className="p-4 space-y-2">
-                      <p className="text-xs text-slate-400 tabular-nums">
+                      <p className="text-xs text-muted tabular-nums">
                         Issued {formatUtcDateTime(rx.created_at)}
                       </p>
                       {rx.instructions && (
-                        <p className="text-xs text-slate-600">{rx.instructions}</p>
+                        <p className="text-xs text-muted">{rx.instructions}</p>
                       )}
-                      <ul className="divide-y divide-slate-200 border border-slate-200 rounded text-xs">
+                      <ul className="divide-y divide-brand-50 border border-sage rounded-[8px] text-xs">
                         {rx.items.map((item) => (
-                          <li key={item.id} className="px-2.5 py-1.5 flex justify-between">
-                            <span className="font-medium text-slate-900">
+                          <li key={item.id} className="px-3 py-2 flex justify-between">
+                            <span className="font-semibold text-ink">
                               {item.medication} ({item.dosage})
                             </span>
-                            <span className="text-slate-600">
+                            <span className="text-muted">
                               {item.frequency} · {item.duration}
                             </span>
                           </li>

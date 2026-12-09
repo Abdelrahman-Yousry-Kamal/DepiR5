@@ -11,21 +11,21 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="space-y-1.5">
         {label && (
-          <label htmlFor={selectId} className="block text-xs font-medium text-slate-700">
+          <label htmlFor={selectId} className="block text-[13px] font-medium text-ink">
             {label}
           </label>
         )}
         <select
           ref={ref}
           id={selectId}
-          className={`block w-full rounded-md border bg-white px-3 h-9 text-[13px] text-slate-900 shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/15 disabled:bg-slate-50 ${
-            error ? "border-red-300" : "border-slate-300/90"
+          className={`block w-full rounded-[8px] border bg-white px-3 h-10 text-[14px] text-ink transition-colors focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-canvas ${
+            error ? "border-[#E3B1AC]" : "border-[#AFC4C0]"
           } ${className}`}
           {...props}
         >
           {children}
         </select>
-        {error && <p className="text-[11px] text-red-600 font-medium">{error}</p>}
+        {error && <p className="text-xs text-[#B3261E] font-medium">{error}</p>}
       </div>
     );
   }

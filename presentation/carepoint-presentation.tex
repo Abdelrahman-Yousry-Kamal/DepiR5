@@ -1,0 +1,1583 @@
+% !TEX program = pdflatex
+% Carepoint Full-Stack & Cloud Production Architecture Deck (35 Slides)
+% Compile with Overleaf pdfLaTeX (16:9 widescreen, zero external assets required).
+% Note: Change \setbeameroption{hide notes} -> \setbeameroption{show notes} to render notes in PDF.
+\documentclass[aspectratio=169,9pt,t]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\usepackage{mathpazo}
+\usepackage{courier}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+
+% Presenter Notes Toggle (also see companion SPEAKER_NOTES.md)
+\setbeameroption{hide notes}
+
+% ------------------------------------------------------------------------------
+% Carepoint Palette (matching infograph/ & landing UI)
+% ------------------------------------------------------------------------------
+\definecolor{cpDark}{HTML}{0D3C43}
+\definecolor{cpBrand}{HTML}{124E57}
+\definecolor{cpAccent}{HTML}{17636B}
+\definecolor{cpPulse}{HTML}{3FD0A5}
+\definecolor{cpCanvas}{HTML}{F6F8F7}
+\definecolor{cpSage}{HTML}{CADFD7}
+\definecolor{cpMint}{HTML}{EEF5F4}
+\definecolor{cpOkBg}{HTML}{DDF3E7}
+\definecolor{cpOkInk}{HTML}{1E7A4F}
+\definecolor{cpWarnBg}{HTML}{FCEFCB}
+\definecolor{cpWarnInk}{HTML}{8A5A00}
+\definecolor{cpBadBg}{HTML}{FBE0DD}
+\definecolor{cpBadInk}{HTML}{B3261E}
+\definecolor{cpInk}{HTML}{132226}
+\definecolor{cpMuted}{HTML}{5B6E72}
+\definecolor{cpCodeBg}{HTML}{0E292E}
+
+% ------------------------------------------------------------------------------
+% Beamer Theme Styling
+% ------------------------------------------------------------------------------
+\usetheme{default}
+\useinnertheme{rounded}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=cpCanvas}
+\setbeamercolor{normal text}{fg=cpInk}
+\setbeamercolor{itemize item}{fg=cpPulse}
+\setbeamercolor{itemize subitem}{fg=cpBrand}
+\setbeamersize{text margin left=0.55cm, text margin right=0.55cm}
+
+\newcommand{\story}[1]{{\fontfamily{ppl}\selectfont\itshape #1}}
+\newcommand{\code}[1]{{\ttfamily #1}}
+\newcommand{\pill}[3]{%
+  \tcbox[on line, boxrule=0pt, boxsep=0pt, left=5.5pt, right=5.5pt, top=2.2pt, bottom=2.2pt, arc=5pt, colback=#1]{\scriptsize\bfseries\color{#2}#3}%
+}
+
+\tcbset{
+  card/.style={
+    enhanced,
+    colback=white,
+    colframe=cpSage,
+    boxrule=0.8pt,
+    arc=6pt,
+    left=7pt, right=7pt, top=4.5pt, bottom=4.5pt,
+    before upper=\raggedright,
+    before skip=0pt, after skip=0pt
+  },
+  mintcard/.style={
+    card,
+    colback=cpMint,
+    colframe=cpBrand
+  },
+  darkcard/.style={
+    card,
+    colback=cpDark,
+    colframe=cpDark,
+    colupper=white
+  }
+}
+
+% Header & Footer per content slide
+\newcommand{\secTag}{CAREPOINT ARCHITECTURE}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt]{frametitle}%
+    \vskip3pt%
+    \hspace*{0.55cm}\begin{minipage}{\dimexpr\paperwidth-1.1cm\relax}%
+      \raggedright%
+      {\color{cpOkInk}\fontsize{6}{7}\selectfont\bfseries\secTag}\\[-1pt]%
+      {\color{cpDark}\fontsize{12}{13.5}\selectfont\bfseries\insertframetitle}%
+      \ifx\insertframesubtitle\@empty\else%
+        \\[1pt]{\color{cpMuted}\fontsize{7}{8.5}\selectfont\story{\insertframesubtitle}}%
+      \fi%
+      \par\vspace{2.5pt}%
+      {\color{cpSage}\rule{\linewidth}{0.6pt}}%
+    \end{minipage}%
+    \par\vskip3pt%
+  \end{beamercolorbox}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=0.32cm,dp=0.10cm,leftskip=0.55cm,rightskip=0.55cm]{footline}%
+      \color{cpMuted}\fontsize{6.5}{8}\selectfont
+      \textbf{\color{cpBrand}Carepoint} $\cdot$ Full-Stack Core \& Cloud-Native Production
+      \hfill
+      \textbf{\color{cpDark}\insertframenumber} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+
+% Custom safe listings theme for Overleaf pdfLaTeX
+\lstdefinestyle{cpCode}{
+  backgroundcolor=\color{cpCodeBg},
+  basicstyle=\ttfamily\fontsize{6.0}{7.2}\selectfont\color{white},
+  keywordstyle=\color{cpPulse}\bfseries,
+  commentstyle=\color{cpSage}\itshape,
+  stringstyle=\color{cpWarnBg},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{cpBrand},
+  framesep=3pt,
+  xleftmargin=2pt,
+  xrightmargin=2pt,
+  aboveskip=1.5pt,
+  belowskip=1.5pt
+}
+\lstset{style=cpCode}
+
+\title{Carepoint: Clinical Scheduling Platform}
+\subtitle{From Full-Stack Core to Cloud-Native Kubernetes Production}
+\author{Dev \& DevOps Engineering Overview}
+\date{December 2026}
+
+\begin{document}
+
+% ==============================================================================
+% PART I: DEVELOPMENT CORE (SLIDES 1 - 8)
+% ==============================================================================
+
+% SLIDE 1 — Title Slide
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[cpDark] (current page.south west) rectangle (current page.north east);
+    \fill[cpBrand] (current page.south east) -- ++(-5.8,0) -- ++(2.4,9) -- ++(3.4,0) -- cycle;
+    % Subtle ECG heartbeat accent
+    \draw[cpPulse, line width=2pt, line join=round]
+      ([xshift=0.9cm,yshift=1.4cm]current page.south west) -- ++(3.6,0) -- ++(0.3,0.7) -- ++(0.35,-1.15) -- ++(0.38,1.5) -- ++(0.32,-1.05) -- ++(0.25,0) -- ++(8.4,0);
+  \end{tikzpicture}
+  \vspace{0.8cm}
+  \begin{tikzpicture}[baseline=(B.base)]
+    \draw[white, line width=3.5pt] (0,0) circle (0.28cm);
+    \draw[cpPulse, line width=3.5pt] ([shift=(-48:0.28cm)]0,0) arc (-48:48:0.28cm);
+    \node[anchor=west, text=cpPulse, font=\small\bfseries] (B) at (0.48,0) {CAREPOINT TELEMEDICINE PLATFORM};
+  \end{tikzpicture}
+  \par\vspace{0.45cm}
+  {\color{white}\fontsize{21}{25}\selectfont\bfseries From Full-Stack Clinical Core\\to Cloud-Native Production}
+  \par\vspace{0.35cm}
+  {\color{cpSage}\normalsize\story{React + FastAPI + PostgreSQL packaged in Docker, provisioned with Terraform,\\configured by Ansible, scaled on k3s Kubernetes, and monitored via Prometheus \& Grafana.}}
+  \par\vspace{0.85cm}
+  \pill{cpPulse}{cpDark}{Part 1: Dev Core \& DB}
+  \hspace{4pt}\pill{cpBrand}{cpMint}{Part 2: Docker \& Reverse Proxy}
+  \hspace{4pt}\pill{cpBrand}{cpMint}{Part 3: AWS, Terraform \& Ansible}
+  \hspace{4pt}\pill{cpBrand}{cpMint}{Part 4: k3s, Prometheus \& Grafana}
+  \note{Welcome everyone. Today we cover Carepoint in two halves: first a compact tour of the application core (React UI, FastAPI REST API, and conflict-proof PostgreSQL schema), then a deep dive into how Docker, AWS, Terraform, Ansible, Kubernetes (k3s), and Prometheus/Grafana run and scale it reliably in production.}
+\end{frame}
+}
+
+% SLIDE 2 — Clinical Problem & Personas
+\renewcommand{\secTag}{PART 1 $\cdot$ DEVELOPMENT CORE}
+\begin{frame}{Clinical Workflow \& Three Role Boundaries}
+  \framesubtitle{One clinical scheduling workspace with strict data isolation per role}
+  \vspace{-4pt}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card, equal height group=slide2roles]
+        {\color{cpDark}\normalsize\bfseries Patient} \hfill \pill{cpMint}{cpBrand}{6 Pages}\\
+        {\footnotesize\color{cpMuted}\story{Discovers care \& views records}}\par\vspace{6pt}
+        \begin{itemize}\footnotesize
+          \item Browses verified specialists by specialty
+          \item Picks open UTC slots without conflicts
+          \item Reads consultation notes \& Rx history (read-only)
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card, equal height group=slide2roles]
+        {\color{cpDark}\normalsize\bfseries Doctor} \hfill \pill{cpMint}{cpBrand}{7 Pages}\\
+        {\footnotesize\color{cpMuted}\story{Manages visits \& treatment}}\par\vspace{6pt}
+        \begin{itemize}\footnotesize
+          \item Publishes weekly recurring UTC schedules
+          \item Manages daily queue (\code{confirmed} / \code{completed})
+          \item Writes consultation notes \& multi-item Rx
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[mintcard, equal height group=slide2roles]
+        {\color{cpDark}\normalsize\bfseries Admin} \hfill \pill{cpBadBg}{cpBadInk}{No Clinical Notes}\\
+        {\footnotesize\color{cpMuted}\story{Governs trust \& moderation}}\par\vspace{6pt}
+        \begin{itemize}\footnotesize
+          \item Approves or rejects clinician licenses
+          \item Activates / deactivates platform accounts
+          \item Audits booking counts without seeing notes
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{8pt}
+  \begin{tcolorbox}[darkcard, left=10pt, right=10pt, top=6pt, bottom=6pt]
+    \footnotesize\textbf{\color{cpPulse}Design Goal:} Unverified doctors remain hidden from public discovery, no two active appointments ever collide on a doctor's calendar, and clinical notes stay strictly scoped to visit participants.
+  \end{tcolorbox}
+  \note{Carepoint enforces role boundaries across three portals plus shared auth/settings routes. Patients never see pending doctors; Admins verify licenses and inspect appointment status without accessing private clinical text.}
+\end{frame}
+
+% SLIDE 3 — Full-Stack Architecture & Tech Stack
+\begin{frame}{Application Architecture \& Technology Stack}
+  \framesubtitle{Stateless JSON API separating React presentation from PostgreSQL persistence}
+  \begin{center}
+  \begin{tikzpicture}[
+    scale=0.88, transform shape,
+    node distance=0.9cm,
+    tier/.style={draw=cpSage, rounded corners=6pt, fill=white, line width=0.9pt, text width=3.9cm, minimum height=2.25cm, inner sep=7pt, align=left},
+    arr/.style={-{Stealth[length=6pt]}, line width=1.4pt, color=cpBrand}
+  ]
+    \node[tier] (fe) {
+      {\color{cpDark}\small\bfseries React 18 SPA}\\[-1pt]
+      {\scriptsize\color{cpMuted}\code{frontend/}}\par\vspace{4pt}
+      {\scriptsize TypeScript 5.6 $\cdot$ Vite 6\\Tailwind CSS 3.4 $\cdot$ Inter\\TanStack Query v5\\React Hook Form + Zod}
+    };
+    \node[tier, right=1.0cm of fe] (be) {
+      {\color{cpDark}\small\bfseries FastAPI Backend}\\[-1pt]
+      {\scriptsize\color{cpMuted}\code{backend/app/}}\par\vspace{4pt}
+      {\scriptsize Python 3.12 $\cdot$ Uvicorn 0.34\\FastAPI 0.115.6 $\cdot$ Pydantic v2\\PyJWT 2.10 $\cdot$ Argon2id\\Stateless Request Lifecycle}
+    };
+    \node[tier, right=1.0cm of be, fill=cpMint, draw=cpBrand] (db) {
+      {\color{cpDark}\small\bfseries PostgreSQL 16}\\[-1pt]
+      {\scriptsize\color{cpMuted}\code{alembic/}}\par\vspace{4pt}
+      {\scriptsize SQLAlchemy 2.0.36\\psycopg 3.2.3 driver\\Alembic 1.14 migrations\\8 Normalized Tables}
+    };
+    \node[draw=cpSage, rounded corners=6pt, fill=white, below=0.55cm of be, text width=6.0cm, inner sep=6pt, align=center] (st) {
+      {\small\bfseries\color{cpDark}StorageBackend Interface} \pill{cpOkBg}{cpOkInk}{S3 Ready}\\[-1pt]
+      {\scriptsize Local disk in dev $\leftrightarrow$ AWS S3 URI abstraction (\code{core/storage.py})}
+    };
+    \draw[arr] (fe) -- node[above, font=\scriptsize\bfseries, text=cpBrand]{REST JSON / JWT} (be);
+    \draw[arr] (be) -- node[above, font=\scriptsize\bfseries, text=cpBrand]{ACID + FOR UPDATE} (db);
+    \draw[arr] (be) -- (st);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-4pt}
+  {\footnotesize\color{cpMuted}\textbf{AWS Readiness:} Zero server-side HTTP session state in FastAPI; all runtime configuration loads from environment variables (\code{DATABASE\_URL}, \code{JWT\_SECRET\_KEY}, \code{CORS\_ORIGINS}).}
+  \note{Highlight why statelessness matters right here: because FastAPI stores zero session memory and uses signed JWTs plus environment variables, scaling backend containers horizontally across Kubernetes Pods works immediately without sticky sessions.}
+\end{frame}
+
+% SLIDE 4 — Frontend Engineering
+\begin{frame}[fragile]{Frontend Engineering: React 18 SPA \& Relative API Routing}
+  \framesubtitle{21 routes in React Router v7 with portable environment-free API builds}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Route Map (\code{App.tsx} --- 21 Routes)}\par\vspace{4pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Public / Shared (4):} Landing (\code{/}), Login, Register, Profile Settings (\code{/settings})
+          \item \textbf{Patient Guard (6):} Dashboard, Directory, Profile, Slot Booking, Visits, Medical Records
+          \item \textbf{Doctor Guard (7):} Dashboard, Queue, UTC Weekly Schedule, Patients, Detail, Notes, Rx
+          \item \textbf{Admin Guard (4):} KPIs, Users, Verifications, Platform Appointments
+        \end{itemize}
+      \end{tcolorbox}
+      \vspace{5pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Why \code{VITE\_API\_BASE\_URL=""} Matters:}\\[2pt]
+        Built once with relative \code{/api/...} calls, the exact same Docker image serves behind local Compose Nginx and AWS Traefik Ingress without rebuilding JS bundles.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{frontend/src/lib/api.ts} --- Prefix Normalization \& JWT Header}
+      \begin{lstlisting}[style=cpCode]
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
+export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
+
+// Prevent /api/api/... when VITE_API_BASE_URL is "/api"
+const normalizedPath =
+  API_BASE_URL.endsWith("/api") && path.startsWith("/api/")
+    ? path.slice(4)
+    : path;
+let url = `${API_BASE_URL}${normalizedPath}`;
+
+const token = getStoredToken();
+const mergedHeaders: HeadersInit = {
+  "Content-Type": "application/json",
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  ...headers,
+};
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Point out an early production bug fixed during Phase 1: LandingPage previously fell back to http://localhost:8000/docs when VITE\_API\_BASE\_URL was blank, which broke in production. Fixing api.ts and LandingPage.tsx to allow empty base URLs made the frontend image 100\% portable.}
+\end{frame}
+
+% SLIDE 5 — Layered Backend & 33 REST Endpoints
+\begin{frame}{FastAPI Layered Architecture \& 33 REST Endpoints}
+  \framesubtitle{Clean separation across routers, dependencies, services, schemas, and models}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Request Execution Pipeline}\par\vspace{5pt}
+        {\scriptsize
+        \textbf{1. \code{routers/}} --- Thin HTTP routes, status codes, pagination query parsing\\
+        \textbf{2. \code{dependencies/}} --- \code{get\_db}, \code{get\_current\_user}, \code{require\_roles(...)}\\
+        \textbf{3. \code{schemas/}} --- Pydantic v2 DTOs \& UTC validation\\
+        \textbf{4. \code{services/}} --- Pure business logic \& DB transactions\\
+        \textbf{5. \code{models/}} --- SQLAlchemy 2.0 ORM definitions
+        }
+      \end{tcolorbox}
+      \vspace{5pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Built-in Ops Endpoints (\code{main.py}):}\\
+        \code{GET /health} pings PostgreSQL (\code{503} if down); OpenAPI lives at \code{/docs}, \code{/redoc}, and \code{/openapi.json}.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}API Surface by Domain (\code{docs/api.md})}\par\vspace{4pt}
+        \scriptsize\setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}llp{3.6cm}@{}}
+          \toprule
+          \textbf{Prefix} & \textbf{Count} & \textbf{Core Responsibilities} \\
+          \midrule
+          \code{/api/auth} & 4 & Register, Login (JWT), \code{me} GET/PATCH \\
+          \code{/api/doctors} & 11 & Directory, UTC slot calculator, availability CRUD, doctor queue \\
+          \code{/api/appointments} & 5 & Transactional booking, listing, detail, cancel, complete \\
+          \code{/api/consultations} & 6 & Scoped notes \& multi-item prescriptions \\
+          \code{/api/admin} & 5 & Dashboard KPIs, license verification, user activation \\
+          Root (\code{main.py}) & 2 & \code{GET /} metadata + \code{GET /health} DB check \\
+          \bottomrule
+        \end{tabular}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{All business rules live inside services/, never inside FastAPI route handlers. Dependencies reject deactivated accounts and unverified doctors before service methods even run.}
+\end{frame}
+
+% SLIDE 6 — PostgreSQL Schema & Partial Unique Index
+\begin{frame}[fragile]{PostgreSQL 16 Schema \& Database-Enforced Integrity}
+  \framesubtitle{8 tables managed via Alembic with UTC timestamps and partial unique constraints}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}8 Core Tables (\code{af4f9369e0d2})}\par\vspace{4pt}
+        {\scriptsize
+        \textbf{Identity:} \code{users}, \code{patients}, \code{doctors}\\
+        \textbf{Scheduling:} \code{availability}, \code{appointments}\\
+        \textbf{Clinical:} \code{consultation\_notes}, \code{prescriptions}, \code{prescription\_items}
+        }\par\vspace{6pt}
+        \begin{itemize}\scriptsize
+          \item All timestamps use \code{TIMESTAMP WITH TIME ZONE} (UTC)
+          \item Check constraints enforce roles, statuses, and \code{10..180} min visit durations
+          \item Foreign keys protect clinical audit history (\code{ON DELETE RESTRICT} on doctors/patients)
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{backend/alembic/versions/af4f9369e0d2\_initial\_schema.py}}
+      \begin{lstlisting}[language=Python]
+op.create_table('appointments',
+    sa.Column('scheduled_at', sa.DateTime(timezone=True),
+              nullable=False),
+    sa.Column('duration', sa.Integer(), server_default='30'),
+    sa.CheckConstraint(
+        "status IN ('pending','confirmed','completed','cancelled')",
+        name='ck_appointments_status'),
+    sa.CheckConstraint('duration >= 10 AND duration <= 180',
+        name='ck_appointments_duration'), ...
+)
+# Only ONE active booking per doctor+timestamp;
+# cancelled visits remain free for re-booking!
+op.create_index(
+    'uq_appointments_doctor_active_start',
+    'appointments', ['doctor_id', 'scheduled_at'],
+    unique=True,
+    postgresql_where=sa.text("status IN ('pending', 'confirmed')")
+)
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Highlight uq\_appointments\_doctor\_active\_start: using a PostgreSQL partial unique index instead of a blanket unique constraint guarantees zero duplicate active bookings while still allowing the exact same time slot to be re-booked if an earlier appointment was cancelled.}
+\end{frame}
+
+% SLIDE 7 — Double-Booking Concurrency Deep Dive
+\begin{frame}[fragile]{Concurrency Safety: Zero Double-Bookings Under Load}
+  \framesubtitle{Row-level locking (\code{SELECT ... FOR UPDATE}) + PostgreSQL unique index fallback}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Why Locking Matters}\par\vspace{4pt}
+        {\scriptsize When Carepoint autoscales to \textbf{2--6 FastAPI Pods}, two patients clicking the same slot hit different containers simultaneously.}\par\vspace{6pt}
+        \begin{enumerate}\scriptsize
+          \item Reject past or midnight-spanning slots
+          \item Lock \textbf{only} the \code{Doctor} row (\code{with\_for\_update()}) to serialize concurrent bookings
+          \item Verify UTC weekly availability window
+          \item Check doctor \& patient interval overlaps
+          \item Commit; map DB race \code{IntegrityError} $\to$ HTTP \code{409}
+        \end{enumerate}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{backend/app/services/appointment\_service.py}}
+      \begin{lstlisting}[language=Python]
+# Serialize concurrent bookings on this doctor across pods
+doctor_stmt = select(Doctor).where(
+    Doctor.id == payload.doctor_id
+).with_for_update()
+doctor = db.scalar(doctor_stmt)
+
+# Verify doctor schedule & check overlapping intervals ...
+db.add(appointment)
+try:
+    db.commit()
+except IntegrityError as exc:
+    db.rollback()
+    raise ConflictError(
+        "This appointment slot was just booked by another patient.",
+        code="APPOINTMENT_CONFLICT",
+    ) from exc
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Notice how database-level concurrency ties directly to Kubernetes scalability: because state locking happens inside PostgreSQL rather than Python memory locks, multiple backend Pods remain completely stateless and horizontally scalable.}
+\end{frame}
+
+% SLIDE 8 — Security, Storage Abstraction & Testing
+\begin{frame}[fragile]{Auth Hardening, S3-Ready Storage \& Automated Tests}
+  \framesubtitle{Argon2id + PyJWT, StorageBackend factory, and 20 passing test cases}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Security (\code{core/security.py})}\par\vspace{3pt}
+        \begin{itemize}\scriptsize\setlength{\itemsep}{2pt}
+          \item \textbf{Passwords:} \code{argon2.PasswordHasher()} (Argon2id)
+          \item \textbf{Tokens:} Stateless JWTs (\code{sub}, \code{role}, \code{iat}, \code{exp})
+          \item \textbf{Guards:} FastAPI RBAC dependencies per route
+        \end{itemize}
+      \end{tcolorbox}
+      \vspace{4pt}
+      \begin{tcolorbox}[mintcard]
+        {\small\bfseries\color{cpDark}Automated Tests (20 Cases)}\par\vspace{3pt}
+        {\scriptsize \pill{cpOkBg}{cpOkInk}{13 Pytest} Auth, slots, booking locks, privacy, admin.\\[3pt]
+        \pill{cpOkBg}{cpOkInk}{7 Vitest} UI routes, auth state, booking UI.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{backend/app/core/storage.py} --- Cloud Storage Abstraction}
+      \begin{lstlisting}[language=Python]
+class StorageBackend(ABC):
+    @abstractmethod
+    def save(self, file_obj: BinaryIO, filename: str, ...) -> str: ...
+    @abstractmethod
+    def delete(self, key: str) -> None: ...
+    @abstractmethod
+    def get_url(self, key: str) -> str: ...
+
+class S3StorageBackend(StorageBackend):
+    def get_url(self, key: str) -> str:
+        return f"https://{self.bucket}.s3.{self.region}.amazonaws.com/{key}"
+
+def get_storage_backend() -> StorageBackend:
+    if get_settings().storage_backend == "s3":
+        return S3StorageBackend(settings.aws_s3_bucket, settings.aws_region)
+    return LocalStorageBackend(settings.local_storage_path)
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Wrap up the Dev side here: Carepoint already abstracts disk persistence behind StorageBackend so flipping STORAGE\_BACKEND=s3 integrates cleanly with AWS without touching service logic, and 20 automated tests cover the core invariants.}
+\end{frame}
+
+% ==============================================================================
+% PART II: CONTAINERIZATION & REVERSE PROXY — DOCKER (SLIDES 9 - 13)
+% ==============================================================================
+
+% SLIDE 9 — Production Transition Banner
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[cpDark] (current page.south west) rectangle (current page.north east);
+    \fill[cpMint] ([xshift=0cm,yshift=0cm]current page.south west) rectangle ([xshift=16cm,yshift=3.1cm]current page.south west);
+  \end{tikzpicture}
+  \vspace{0.6cm}
+  {\color{cpPulse}\scriptsize\bfseries PART 2--6 $\cdot$ PRODUCTION ARCHITECTURE \& OBSERVABILITY}\par\vspace{4pt}
+  {\color{white}\fontsize{19}{23}\selectfont\bfseries How Carepoint Moves From Laptop\\to Self-Healing Cloud Kubernetes}\par\vspace{6pt}
+  {\color{cpSage}\small\story{Clear ownership boundaries between packaging, infrastructure, OS automation, container scheduling, and telemetry.}}
+  \vspace{0.85cm}
+  \begin{center}
+  \begin{tikzpicture}[
+    scale=0.90, transform shape,
+    node distance=0.35cm,
+    st/.style={draw=cpBrand, rounded corners=6pt, fill=white, text width=2.95cm, minimum height=1.75cm, inner sep=6pt, align=center},
+    ar/.style={-{Stealth[length=5pt]}, line width=1.4pt, color=cpBrand}
+  ]
+    \node[st] (s1) {{\color{cpDark}\small\bfseries 1. Docker}\\{\scriptsize Immutable non-root images (\code{backend}, \code{frontend})}};
+    \node[st, right=of s1] (s2) {{\color{cpDark}\small\bfseries 2. AWS + TF}\\{\scriptsize VPC, SG, EC2, EIP, IAM, ECR + \code{hosts.ini}}};
+    \node[st, right=of s2] (s3) {{\color{cpDark}\small\bfseries 3. Ansible}\\{\scriptsize OS hardening, k3s install, 6h ECR refresh, deploy}};
+    \node[st, right=of s3] (s4) {{\color{cpDark}\small\bfseries 4. k3s K8s}\\{\scriptsize Traefik Ingress, StatefulSet PG, HPA 2--6/2--4}};
+    \draw[ar] (s1) -- (s2);
+    \draw[ar] (s2) -- (s3);
+    \draw[ar] (s3) -- (s4);
+  \end{tikzpicture}
+  \end{center}
+  \note{Transition cleanly to the production half of the talk. Every tool owns one clean layer and explicitly stays out of the others' responsibilities.}
+\end{frame}
+}
+
+% SLIDE 10 — Why Docker & Build Hygiene
+\renewcommand{\secTag}{PART 2 $\cdot$ DOCKER CONTAINERIZATION}
+\begin{frame}[fragile]{Why Docker \& Production Container Hygiene}
+  \framesubtitle{Eliminating "works on my machine" drift and shrinking attack surface}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Role of Docker in Carepoint}\par\vspace{4pt}
+        \begin{itemize}\scriptsize
+          \item Packages exact Python \code{3.12} + React/Nginx runtimes into immutable OCI artifacts
+          \item Runs identical containers across \textbf{local Compose} and \textbf{AWS ECR / k3s}
+          \item Enforces non-root UIDs (\code{10001} backend, \code{101} frontend) and built-in container health checks
+        \end{itemize}
+      \end{tcolorbox}
+      \vspace{5pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Build Context Optimization (\code{.dockerignore}):}\\
+        Recursive excludes shrink context to \textbf{~134.6 kB} and prevent \code{.env}, tests, \code{.venv}, \code{ansible/}, or \code{terraform/} from entering image layers.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{.dockerignore} --- Recursive Secret \& Bloat Exclusion}
+      \begin{lstlisting}[language=bash]
+# Block root and nested .env files cleanly
+**/.env
+**/.env.*
+!**/.env.example
+
+# Exclude dev toolchains, caches, and iac trees
+**/.venv
+**/node_modules
+**/dist
+backend/tests
+frontend/src/test
+ansible
+deployment
+docs
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Highlight the recursive **/.env pattern caught during audit: plain .env only ignores the root file, whereas backend/.env and frontend/.env would otherwise sneak into Docker BuildKit layers.}
+\end{frame}
+
+% SLIDE 11 — Backend Dockerfile Deep Dive
+\begin{frame}[fragile]{Multi-Stage Backend Image (\code{docker/backend.Dockerfile})}
+  \framesubtitle{Isolated \code{/opt/venv} build stage $\to$ hardened non-root runtime (\code{UID 10001})}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Key Hardening Choices}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Multi-stage:} Build compilers/wheels stay out of runtime layer
+          \item \textbf{Non-root:} Dedicated \code{appuser} (\code{10001}); source owned \code{root:appgroup} read-only
+          \item \textbf{Proxy Aware:} \code{--proxy-headers --forwarded-allow-ips "*"} preserves client IP behind Nginx / Traefik
+          \item \textbf{No Auto-Migrate CMD:} Uvicorn only; migrations run cleanly in a dedicated Job
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{docker/backend.Dockerfile}}
+      \begin{lstlisting}[language=bash]
+FROM python:3.12-slim AS builder
+WORKDIR /build
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.12-slim AS runtime
+RUN groupadd --system --gid 10001 appgroup \
+ && useradd --system --uid 10001 --gid appgroup appuser
+COPY --from=builder /opt/venv /opt/venv
+COPY --chown=root:appgroup backend/app ./app
+USER appuser
+EXPOSE 8000
+HEALTHCHECK CMD ["python","-c","import urllib.request; \
+  urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+CMD ["uvicorn","app.main:app","--host","0.0.0.0",
+     "--port","8000","--proxy-headers","--forwarded-allow-ips","*"]
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Point out why migrations do not run inside backend CMD: when scaling 2 to 6 backend pods simultaneously, running alembic upgrade head inside every pod triggers concurrent DDL migration locks. Separating migration into its own job avoids races.}
+\end{frame}
+
+% SLIDE 12 — Frontend Dockerfile Deep Dive
+\begin{frame}[fragile]{Multi-Stage Frontend Image (\code{docker/frontend.Dockerfile})}
+  \framesubtitle{Node 24 Vite bundle $\to$ unprivileged Nginx (\code{UID 101}, \code{:8080})}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Static Asset Strategy}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Portable Bundle:} Defaults \code{ARG VITE\_API\_BASE\_URL=""} so API calls hit same-origin \code{/api/...}
+          \item \textbf{Unprivileged Nginx:} Runs on high port \code{8080} as UID \code{101} (no Node runtime shipped)
+          \item \textbf{Cache Hygiene:} Hashed \code{/assets/} cached 1 year immutable; \code{/index.html} set \code{no-store} for instant rollout updates
+          \item \textbf{SPA Fallback:} \code{try\_files \$uri \$uri/ /index.html} handles deep client URLs
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{docker/frontend.Dockerfile}}
+      \begin{lstlisting}[language=bash]
+FROM node:24-alpine AS builder
+WORKDIR /app
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/index.html frontend/tsconfig.json \
+     frontend/vite.config.ts ./
+COPY frontend/src ./src
+RUN npm run build
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+COPY docker/frontend.nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK CMD ["wget","-q","-O","/dev/null",
+                 "http://127.0.0.1:8080/healthz"]
+CMD ["nginx", "-g", "daemon off;"]
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Remind the audience that shipping only static dist/ assets in nginx-unprivileged reduces both image footprint and CVE exposure compared to running npm/vite inside production.}
+\end{frame}
+
+% SLIDE 13 — Nginx Reverse Proxy & Internal Docker Networks
+\begin{frame}[fragile]{Nginx Reverse Proxy \& 4-Network Compose Isolation}
+  \framesubtitle{Dynamic Docker DNS re-resolution + 3 internal-only network planes}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{docker/nginx.conf} --- Zero Stale Upstream IPs}
+      \begin{lstlisting}[language=bash]
+server {
+  listen 80;
+  server_tokens off;
+
+  # Re-resolve container IPs every 10s
+  resolver 127.0.0.11 valid=10s ipv6=off;
+  set $backend_upstream "http://backend:8000";
+  set $frontend_upstream "http://frontend:8080";
+
+  location = /healthz { return 200 "ok\n"; }
+  location = /health  { proxy_pass $backend_upstream/health; }
+  location ^~ /api/   { proxy_pass $backend_upstream; }
+  location /          { proxy_pass $frontend_upstream; }
+}
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}\code{deployment/compose.yaml} Network Planes}\par\vspace{4pt}
+        \scriptsize\setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}lll@{}}
+          \toprule
+          \textbf{Network} & \textbf{Internal} & \textbf{Services Attached} \\
+          \midrule
+          \code{public} & No & \code{nginx} (:80) \\
+          \code{frontend\_net} & Yes & \code{nginx}, \code{frontend} \\
+          \code{backend\_net} & Yes & \code{nginx}, \code{backend} \\
+          \code{db\_net} & Yes & \code{backend}, \code{migrate}, \code{db} \\
+          \bottomrule
+        \end{tabular}
+      \end{tcolorbox}
+      \vspace{5pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Zero DB Bypass:} \code{nginx} and \code{frontend} share no network with \code{db}; only \code{backend} and one-shot \code{migrate} attach to \code{db\_net}.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Explain why variable \$backend\_upstream is used with resolver 127.0.0.11: standard nginx upstream blocks resolve container IPs once at boot and cause 502s when backend containers recreate with new IPs during deployments.}
+\end{frame}
+
+% ==============================================================================
+% PART III: AWS ROLE & TERRAFORM INFRASTRUCTURE (SLIDES 14 - 19)
+% ==============================================================================
+
+% SLIDE 14 — Role of AWS in Production
+\renewcommand{\secTag}{PART 3 $\cdot$ AWS CLOUD \& TERRAFORM IAC}
+\begin{frame}{Role of AWS Across Carepoint's Infrastructure}
+  \framesubtitle{Managed cloud networking, compute, persistent disk, IAM identity, and container registry}
+  \vspace{-4pt}
+  \begin{tcolorbox}[card, top=5pt, bottom=5pt]
+    \scriptsize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}p{2.4cm}p{3.8cm}p{3.3cm}p{3.3cm}@{}}
+      \toprule
+      \textbf{AWS Service} & \textbf{What Terraform Creates} & \textbf{Production Role} & \textbf{Security / Reliability Control} \\
+      \midrule
+      \textbf{VPC + IGW + Subnet} & \code{aws\_vpc} (\code{10.0.0.0/16}), \code{10.0.1.0/24} public subnet, route table & Isolated private cloud address space & Traffic strictly routed via controlled IGW \\
+      \textbf{VPC Security Group} & \code{carepoint-app-sg} + granular ingress/egress rules & Stateful cloud firewall around EC2 & Only \code{80}/\code{443} public; \code{22} IP-locked; \code{5432/8000/8080/6443} closed \\
+      \textbf{EC2 + EBS + EIP} & Ubuntu 24.04 \code{t3.small}, \code{20 GB gp3}, Elastic IP & Compute host for k3s, Pods, and database storage & Static IP survives restarts; encrypted root disk; IMDSv2 enforced \\
+      \textbf{IAM Role \& Profile} & \code{carepoint-ec2-ecr-role} + \code{EC2ContainerRegistryReadOnly} & Passwordless EC2-to-ECR pull authentication & Zero static AWS access keys stored on the VM \\
+      \textbf{Amazon ECR} & \code{carepoint-backend}, \code{carepoint-frontend} repos & Private Docker image registry in region & \code{scan\_on\_push = true} checks base-layer CVEs \\
+      \bottomrule
+    \end{tabular}
+  \end{tcolorbox}
+  \vspace{4pt}
+  {\footnotesize\color{cpMuted}\textbf{Cost-Smart Design:} Single \code{t3.small} EC2 + \code{gp3} EBS runs the full Kubernetes demo cleanly without managed NAT Gateway, ALB, or EKS control-plane hourly fees.}
+  \note{This directly addresses "what is the role of AWS" cleanly: AWS supplies the virtual network boundary, stateful perimeter firewall, static EIP compute node, hardware-backed EBS volume, IMDSv2 IAM identity, and private ECR registry.}
+\end{frame}
+
+% SLIDE 15 — Why Terraform?
+\begin{frame}{Why Terraform? Declarative Cloud Provisioning (20 Resources)}
+  \framesubtitle{Version-controlled, reproducible AWS topology with clean teardown for zero-waste demos}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}What Terraform Owns}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item Translates \code{terraform/*.tf} HCL files into dependency-ordered AWS API calls
+          \item Maintains resource graph in \code{terraform.tfstate} (eliminates Console click drift)
+          \item Supports both \textbf{standard AWS accounts} (creates scoped IAM Role) and \textbf{Learner Labs} (\code{instance\_profile\_name})
+          \item Single \code{terraform destroy} tears down VPC, EC2, EIP, SG, and ECR cleanly
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{tcolorbox}[mintcard]
+        {\small\bfseries\color{cpDark}20 Provisioned Resources (\code{terraform/})}\par\vspace{4pt}
+        \scriptsize\setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}lp{4.3cm}@{}}
+          \toprule
+          \textbf{File} & \textbf{Managed Blocks} \\
+          \midrule
+          \code{network.tf} & \code{aws\_vpc}, \code{subnet}, \code{igw}, \code{route\_table}, \code{assoc} \\
+          \code{security.tf} & \code{aws\_security\_group}, \code{ssh}, \code{http}, \code{https}, \code{egress}, \code{monitoring\_demo} \\
+          \code{ec2.tf} & \code{aws\_key\_pair}, \code{aws\_instance}, \code{aws\_eip} \\
+          \code{iam.tf} & \code{aws\_iam\_role}, policy attachment, instance profile \\
+          \code{ecr.tf} & \code{carepoint-backend}, \code{carepoint-frontend} \\
+          \code{inventory.tf} & \code{local\_file.ansible\_inventory} \\
+          \bottomrule
+        \end{tabular}
+      \end{tcolorbox}
+      \vspace{5pt}
+      {\scriptsize\color{cpMuted}\textbf{Clear Boundary:} Terraform never SSHs into Linux or edits K8s manifests; it hands coordinates cleanly to Ansible.}
+    \end{column}
+  \end{columns}
+  \note{Emphasize Terraform vs Ansible boundary: Terraform builds the virtual hardware and writes hosts.ini; Ansible configures what runs inside that hardware.}
+\end{frame}
+
+% SLIDE 16 — VPC & Security Group Code Snippet
+\begin{frame}[fragile]{VPC Networking \& Stateful Perimeter (\code{security.tf})}
+  \framesubtitle{Minimum public exposure + opt-in demo monitoring port variable}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Firewall Rule Design}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \pill{cpOkBg}{cpOkInk}{80 / 443} Open to \code{0.0.0.0/0} (Traefik Ingress only)
+          \item \pill{cpMint}{cpBrand}{22 SSH} Required CIDR \code{var.my\_ip\_cidr} (operator only)
+          \item \pill{cpMint}{cpBrand}{9100 Opt-In} \code{var.demo\_monitoring\_ports} defaults \code{[]}
+          \item \pill{cpBadBg}{cpBadInk}{5432/8000/8080/6443} Permanently closed externally
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{terraform/security.tf}}
+      \begin{lstlisting}[language=bash]
+resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = var.my_ip_cidr
+  from_port         = 22; to_port = 22; ip_protocol = "tcp"
+}
+resource "aws_vpc_security_group_ingress_rule" "http" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 80; to_port = 80; ip_protocol = "tcp"
+}
+resource "aws_vpc_security_group_ingress_rule" "monitoring_demo" {
+  for_each          = toset([for p in var.demo_monitoring_ports : tostring(p)])
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = tonumber(each.key); to_port = tonumber(each.key); ip_protocol = "tcp"
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Call out a real troubleshooting win in this repo: when the monitoring teammate ran curl http://16.171.87.180:9100/metrics and timed out, adding demo\_monitoring\_ports made temporary Prometheus scraping effortless for demos while keeping production default-closed ([]).}
+\end{frame}
+
+% SLIDE 17 — EC2 Compute, IMDSv2 & Data Protection
+\begin{frame}[fragile]{Hardened Compute, Static EIP \& Data Lifecycle (\code{ec2.tf})}
+  \framesubtitle{Encrypted EBS, IMDSv2 enforcement, and \code{ignore\_changes = [ami]}}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Production Safeguards in \code{ec2.tf}}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Ubuntu 24.04 Noble:} Queried dynamically via Canonical owner \code{099720109477}
+          \item \textbf{\code{ignore\_changes = [ami]}:} Prevents Canonical AMI updates from destroying the VM \& Postgres volume during later plans
+          \item \textbf{IMDSv2 Required:} \code{http\_tokens = "required"} blocks SSRF metadata token theft
+          \item \textbf{Static EIP:} Keeps endpoint IP fixed across stops
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{terraform/ec2.tf}}
+      \begin{lstlisting}[language=bash]
+resource "aws_instance" "app" {
+  ami                    = data.aws_ami.ubuntu.id
+  instance_type          = var.instance_type # default "t3.small"
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.app.id]
+  iam_instance_profile   = var.instance_profile_name != ""
+    ? var.instance_profile_name : aws_iam_instance_profile.ec2_ecr[0].name
+
+  root_block_device {
+    volume_size = var.root_volume_size # 20 GB
+    volume_type = "gp3"
+    encrypted   = true
+  }
+  metadata_options { http_endpoint = "enabled"; http_tokens = "required" }
+  lifecycle { ignore_changes = [ami] }
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Stress lifecycle \{ ignore\_changes = [ami] \}: without that line, Canonical publishing a new weekly Ubuntu 24.04 patch AMI would cause terraform apply to destroy and recreate the EC2 server along with the PostgreSQL PVC.}
+\end{frame}
+
+% SLIDE 18 — IAM Role & Amazon ECR Repositories
+\begin{frame}[fragile]{Keyless ECR Pulls via IAM \& Private Registries (\code{iam.tf}, \code{ecr.tf})}
+  \framesubtitle{Scoped least-privilege role + vulnerability scanning on image push}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{terraform/iam.tf} --- Conditional Scoped Role}
+      \begin{lstlisting}[language=bash]
+resource "aws_iam_role" "ec2_ecr" {
+  count = var.instance_profile_name == "" ? 1 : 0
+  name  = "${var.project_name}-ec2-ecr-role"
+  assume_role_policy =
+    data.aws_iam_policy_document.ec2_assume_role[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "ecr_readonly" {
+  count      = var.instance_profile_name == "" ? 1 : 0
+  role       = aws_iam_role.ec2_ecr[0].name
+  policy_arn = "arn:aws:iam::aws:policy/"
+    "AmazonEC2ContainerRegistryReadOnly"
+}
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{terraform/ecr.tf} --- Image Registries}
+      \begin{lstlisting}[language=bash]
+resource "aws_ecr_repository" "backend" {
+  name                 = "${var.project_name}-backend"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+  image_scanning_configuration { scan_on_push = true }
+}
+
+resource "aws_ecr_repository" "frontend" {
+  name                 = "${var.project_name}-frontend"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+  image_scanning_configuration { scan_on_push = true }
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \vspace{3pt}
+  {\footnotesize\color{cpMuted}\textbf{Zero Credentials in Kubernetes:} EC2 pulls from ECR using temporary IMDSv2 STS tokens scoped solely to \code{AmazonEC2ContainerRegistryReadOnly}.}
+  \note{Point out the count ternary pattern in iam.tf: on standard AWS accounts Terraform creates a brand-new minimal ECR read-only role, whereas in restricted AWS Academy environments users simply pass instance\_profile\_name="LabInstanceProfile".}
+\end{frame}
+
+% SLIDE 19 — Terraform-to-Ansible Bridge
+\begin{frame}[fragile]{The Terraform $\to$ Ansible Hand-off (\code{inventory.tf})}
+  \framesubtitle{Eliminating manual IP copy-paste via dynamic \code{hosts.ini} generation}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{terraform/inventory.tf}}
+      \begin{lstlisting}[language=bash]
+resource "local_file" "ansible_inventory" {
+  filename        = "${path.module}/../ansible/inventory/hosts.ini"
+  file_permission = "0600"
+
+  content = templatefile(
+    "${path.module}/templates/hosts.ini.tftpl", {
+      public_ip        = aws_eip.app.public_ip
+      private_ip       = aws_instance.app.private_ip
+      ssh_user         = "ubuntu"
+      private_key_path = var.ssh_private_key_path
+      app_env          = var.environment
+    }
+  )
+}
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Exported Contract Variables}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \code{ansible\_host}: Static Elastic IP for SSH
+          \item \code{private\_ip}: VPC \code{10.0.1.x} address (ready for multi-node cluster joins)
+          \item \code{public\_hostname}: Feeds \code{CORS\_ORIGINS} directly into \code{k8s/01-configmap.yaml}
+          \item \code{ansible\_ssh\_private\_key\_file}: Local deployer SSH key path (\code{0600})
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Show how tightly integrated Terraform and Ansible are: terraform apply writes ansible/inventory/hosts.ini immediately with 0600 permissions so the operator immediately runs ansible-playbook without hunting for EC2 console IPs.}
+\end{frame}
+
+% ==============================================================================
+% PART IV: ANSIBLE AUTOMATION (SLIDES 20 - 23)
+% ==============================================================================
+
+% SLIDE 20 — Why Ansible & Playbook Architecture
+\renewcommand{\secTag}{PART 4 $\cdot$ ANSIBLE AUTOMATION}
+\begin{frame}[fragile]{Why Ansible? Idempotent Host \& Kubernetes Delivery}
+  \framesubtitle{One command installs k3s, configures monitoring exporters, and deploys safely at \code{changed=0}}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{ansible/playbooks/deploy.yml}}
+      \begin{lstlisting}[language=bash]
+- name: Deploy Carepoint on Ubuntu 24.04 EC2 with k3s
+  hosts: carepoint
+  become: true
+  pre_tasks:
+    - include_vars: "{{ playbook_dir }}/../group_vars/all.yml"
+      tags: [always]
+  roles:
+    - { role: common,     tags: [common] }
+    - { role: k3s,        tags: [k3s] }
+    - { role: k8s_deploy, tags: [deploy] }
+      \end{lstlisting}
+      \vspace{4pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Two Deployment Modes Supported:}\\
+        \code{deploy.yml} runs k3s Kubernetes (\code{common + k3s + k8s\_deploy}), while \code{deploy-compose.yml} preserves single-host Docker Compose (\code{docker + deployment}).}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Role Breakdown (5 Roles Total)}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{\code{common}:} Base OS packages, \code{prometheus-node-exporter}, \code{2G /swapfile}, AWS CLI v2
+          \item \textbf{\code{k3s}:} Installs lightweight Kubernetes + waits for core pods + sets 6h ECR token refresh timer
+          \item \textbf{\code{k8s\_deploy}:} Validates secrets, renders Jinja2 templates, applies StatefulSet + DB migration + workloads, checks HTTP
+          \item \textbf{\code{docker} / \code{deployment}:} Legacy/local Compose pipeline
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Tags [common], [k3s], [deploy] allow fast partial reruns: e.g., pushing a new container tag only needs --tags deploy, skipping OS setup and finishing in seconds.}
+\end{frame}
+
+% SLIDE 21 — Common Role: Swap, Node Exporter & AWS CLI
+\begin{frame}[fragile]{Host Preparation (\code{ansible/roles/common/tasks/main.yml})}
+  \framesubtitle{Configuring \code{prometheus-node-exporter}, 2 GB swap safety, and AWS CLI v2}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Why Each Prerequisite Matters}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{\code{prometheus-node-exporter}:} Exposes EC2 CPU, memory, and EBS metrics on port \code{:9100} out of the box
+          \item \textbf{Idempotent 2 GB \code{/swapfile}:} Protects a 2 GB RAM \code{t3.small} instance from OOM kills during HPA spikes
+          \item \textbf{\code{awscli} v2:} Lets EC2 call \code{aws ecr get-login-password} via IMDSv2
+          \item \textbf{\code{open-iscsi}:} Enables CSI storage attachment
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{ansible/roles/common/tasks/main.yml}}
+      \begin{lstlisting}[language=bash]
+- name: Update apt cache and install base prerequisites
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg, unzip, open-iscsi, prometheus-node-exporter]
+    state: present
+
+- name: Ensure Prometheus Node Exporter service is running
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+
+- name: Allocate 2GB swapfile
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  args: { creates: /swapfile }
+- name: Persist swapfile in fstab
+  ansible.posix.mount: { path: none, src: /swapfile, fstype: swap, opts: sw, state: present }
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Point out prometheus-node-exporter right here: Ansible automatically installs and enables Node Exporter on EC2 port 9100 during host provisioning.}
+\end{frame}
+
+% SLIDE 22 — k3s Role & Automated 6h ECR Token Refresh
+\begin{frame}[fragile]{k3s Bootstrap \& Automated 6h ECR Token Refresh (\code{roles/k3s})}
+  \framesubtitle{Solving ECR's 12-hour password expiry so HPA Pod scale-outs never fail \code{ImagePullBackOff}}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{ansible/roles/k3s/tasks/main.yml}}
+      \begin{lstlisting}[language=bash]
+- name: Install k3s lightweight Kubernetes
+  when: not k3s_binary.stat.exists
+  ansible.builtin.shell: >
+    curl -sfL https://get.k3s.io |
+    INSTALL_K3S_EXEC="server --write-kubeconfig-mode 0644
+      --kubelet-arg=fail-swap-on=false" sh -
+  args: { creates: /usr/local/bin/k3s }
+
+- name: Wait for k3s core components in kube-system
+  ansible.builtin.command: >
+    kubectl -n kube-system rollout status {{ item }}
+  loop: [deployment/coredns, deployment/local-path-provisioner,
+         deployment/metrics-server, deployment/traefik]
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{refresh-ecr-secret.sh.j2} + \code{systemd timer} (Every 6h)}
+      \begin{lstlisting}[language=bash]
+#!/usr/bin/env bash
+set -euo pipefail
+ECR_PASSWORD="$(aws ecr get-login-password --region ${AWS_REGION})"
+kubectl create secret docker-registry ecr-regcred \
+  --docker-server="${ECR_REGISTRY}" \
+  --docker-username=AWS --docker-password="${ECR_PASSWORD}" \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl patch serviceaccount default \
+  -p '{"imagePullSecrets":[{"name":"ecr-regcred"}]}'
+      \end{lstlisting}
+      \vspace{3pt}
+      {\scriptsize\color{cpMuted}\code{carepoint-ecr-refresh.timer}: \code{OnBootSec=5min}, \code{OnUnitActiveSec=6h} keeps pull auth fresh before the 12h AWS ECR TTL expires.}
+    \end{column}
+  \end{columns}
+  \note{Highlight the 6h systemd timer calling refresh-ecr-secret.sh via EC2 IMDSv2 IAM auth: if HPA scales up a new Pod 18 hours after deployment, stale 12h ECR tokens would otherwise trigger ImagePullBackOff.}
+\end{frame}
+
+% SLIDE 23 — k8s_deploy Role: Safe Idempotent Rollout
+\begin{frame}[fragile]{Idempotent Kubernetes Delivery (\code{roles/k8s\_deploy/tasks/main.yml})}
+  \framesubtitle{Validating secrets, diff-gating Postgres, gating DB migrations, and verifying Ingress HTTP}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      {\scriptsize\bfseries\color{cpDark} Safe Rollout Guards in \code{k8s\_deploy}}
+      \begin{lstlisting}[language=bash]
+- name: Create/update carepoint-secrets in memory
+  ansible.builtin.shell: |
+    kubectl create secret generic carepoint-secrets \
+      --from-literal=DATABASE_URL="{{ k8s_database_url }}" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  no_log: true
+
+- name: Check PostgreSQL manifest drift
+  ansible.builtin.command: "kubectl diff -f 03-postgres.yaml"
+  register: postgres_diff
+  failed_when: postgres_diff.rc > 1
+  changed_when: false
+- name: Apply PostgreSQL StatefulSet only when changed
+  when: postgres_diff.rc == 1
+  ansible.builtin.command: "kubectl apply -f 03-postgres.yaml"
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}End-of-Playbook Verification}\par\vspace{4pt}
+        \begin{enumerate}\scriptsize
+          \item Refuses to run with placeholder passwords (\code{assert})
+          \item Re-runs \code{Job/db-setup} only when Job template or secrets changed (or not yet succeeded)
+          \item Optionally executes \code{python -m app.seed} inside backend Pod (idempotent)
+          \item Polls \code{http://127.0.0.1/}, \code{/health} (\code{"connected"}), and \code{/openapi.json} (\code{"paths"}) through Traefik
+          \item Second run converges cleanly at \textbf{\code{changed=0}}!
+        \end{enumerate}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Highlight why kubectl diff gates PostgreSQL: it ensures unmodified manifests produce zero needless StatefulSet apply churn, contributing directly to ansible's idempotent changed=0 convergence.}
+\end{frame}
+
+% ==============================================================================
+% PART V: KUBERNETES (k3s) & INTERACTION CONTRACTS (SLIDES 24 - 28)
+% ==============================================================================
+
+% SLIDE 24 — Why Kubernetes (k3s)?
+\renewcommand{\secTag}{PART 5 $\cdot$ KUBERNETES (K3S) ORCHESTRATION}
+\begin{frame}{Why Kubernetes (\code{k3s}) Over Standalone Docker Compose?}
+  \framesubtitle{Production orchestration primitives on a lightweight CNCF-certified single binary}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Docker Compose vs \code{k3s} in Production}\par\vspace{5pt}
+        \scriptsize\setlength{\tabcolsep}{3pt}
+        \begin{tabular}{@{}p{2.0cm}p{1.85cm}p{1.95cm}@{}}
+          \toprule
+          \textbf{Capability} & \textbf{Compose} & \textbf{k3s K8s} \\
+          \midrule
+          Container crash recovery & Restart single container & Declarative Pod rescheduling \\
+          Traffic load balancing & Static DNS lookup & Native ClusterIP Services \\
+          Ingress routing & Manual Nginx & Built-in Traefik Ingress \\
+          CPU autoscaling & None (manual scale) & Built-in HPA + \code{metrics-server} \\
+          Zero-downtime rollout & Brief recreation gap & \code{readinessProbe} rolling update \\
+          Multi-node expansion & Single-host bound & Add worker nodes seamlessly \\
+          \bottomrule
+        \end{tabular}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{tcolorbox}[mintcard]
+        {\small\bfseries\color{cpDark}Why \code{k3s} Specifically?}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item Ships \textbf{Traefik Ingress}, \textbf{\code{metrics-server}}, \textbf{CoreDNS}, and \textbf{\code{local-path}} storage out of the box
+          \item Runs cleanly in \textasciitilde{}500 MB RAM on a single \code{t3.small} EC2 without AWS EKS control-plane fees (\$72/mo saved during demos!)
+          \item Uses 100\% standard Kubernetes manifests (\code{Deployment}, \code{StatefulSet}, \code{Job}, \code{Ingress}, \code{HPA}) portable straight to Amazon EKS
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Directly answers "why k3s": all the real Kubernetes capabilities --- Traefik Ingress, metrics-server HPA, RollingUpdate probes, PersistentVolumeClaims --- with near-zero control-plane overhead for student/demo budgets.}
+\end{frame}
+
+% SLIDE 25 — Kubernetes Cluster Topology
+\begin{frame}{Kubernetes Resource Topology (\code{k8s/01} -- \code{k8s/08})}
+  \framesubtitle{Traffic, storage, configuration, and autoscaling wiring inside the \code{default} namespace}
+  \begin{center}
+  \begin{tikzpicture}[
+    scale=0.88, transform shape,
+    x=1cm, y=1cm,
+    box/.style={draw=cpSage, rounded corners=5pt, fill=white, line width=0.8pt, inner sep=5pt, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=cpBrand}
+  ]
+    \node[box, fill=cpDark, text=white] (ing) at (0, 2.3) {\textbf{07 Traefik Ingress} (\texttt{:80})\\{\tiny Routes \texttt{/api, /health, /docs} vs \texttt{/}}};
+    \node[box, minimum width=3.4cm] (besvc) at (-3.5, 0.7) {\textbf{05 Service: backend}\\{\tiny ClusterIP \texttt{:8000}}};
+    \node[box, minimum width=3.4cm] (fesvc) at (3.5, 0.7) {\textbf{06 Service: frontend}\\{\tiny ClusterIP \texttt{:8080}}};
+    \node[box, fill=cpMint, draw=cpBrand, minimum width=3.4cm] (be) at (-3.5, -1.0) {\textbf{Deployment: backend}\\{\tiny Pods \textbf{2..6} (UID 10001)}};
+    \node[box, fill=cpMint, draw=cpBrand, minimum width=3.4cm] (fe) at (3.5, -1.0) {\textbf{Deployment: frontend}\\{\tiny Pods \textbf{2..4} (UID 101)}};
+    \node[box, minimum width=3.2cm] (hpa) at (0, -2.55) {\textbf{08 HPA + metrics-server}\\{\tiny CPU 70\% (API) / 75\% (SPA)}};
+    \node[box, fill=cpDark, text=white, minimum width=4.0cm] (pg) at (-3.5, -2.55) {\textbf{03 Postgres 16 StatefulSet}\\{\tiny Headless \texttt{:5432} + 5Gi \texttt{local-path} PVC}};
+    \node[box, minimum width=3.2cm] (job) at (3.5, -2.55) {\textbf{04 Job: db-setup}\\{\tiny \texttt{alembic upgrade head} (UID 10001)}};
+    \node[box, draw=cpBrand, minimum width=2.8cm] (cfg) at (0, 0.7) {\textbf{01 ConfigMap + 02 Secret}\\{\tiny Injected via \texttt{envFrom}}};
+
+    \draw[arr] (ing) -- node[above left, font=\tiny, text=cpBrand]{\texttt{/api, /health}} (besvc);
+    \draw[arr] (ing) -- node[above right, font=\tiny, text=cpBrand]{\texttt{/}} (fesvc);
+    \draw[arr] (besvc) -- (be);
+    \draw[arr] (fesvc) -- (fe);
+    \draw[arr] (be) -- (pg);
+    \draw[arr, dashed] (hpa) -- (be);
+    \draw[arr, dashed] (hpa) -- (fe);
+    \draw[arr] (job) -- (pg);
+    \draw[arr, dotted] (cfg) -- (be);
+  \end{tikzpicture}
+  \end{center}
+  \note{Walk through the 8 numbered manifests in order: 01 ConfigMap, 02 Secret (rendered in memory by Ansible), 03 Postgres StatefulSet, 04 one-shot db-setup Job, 05 Backend, 06 Frontend, 07 Traefik Ingress, 08 HPA.}
+\end{frame}
+
+% SLIDE 26 — Stateful Postgres & Single-Run Migration Job
+\begin{frame}[fragile]{Stateful Persistence \& Migration Safety (\code{03-postgres}, \code{04-db-setup})}
+  \framesubtitle{Durable \code{5Gi local-path} volume + one-time non-root schema setup}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{k8s/03-postgres.yaml} --- StatefulSet + Headless DNS}
+      \begin{lstlisting}[language=bash]
+apiVersion: v1
+kind: Service
+metadata: { name: postgres }
+spec: { clusterIP: None, ports: [{ port: 5432 }] }
+---
+kind: StatefulSet
+spec:
+  serviceName: postgres
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          readinessProbe:
+            exec: { command: ["sh","-c","pg_isready -U \"$POSTGRES_USER\""] }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { storageClassName: local-path, resources: { requests: { storage: 5Gi } } }
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{k8s/04-db-setup-job.yaml} --- Schema Migration}
+      \begin{lstlisting}[language=bash]
+kind: Job
+metadata: { name: db-setup }
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: db-setup
+          image: fawzy2077/carepoint-backend:1.0
+          command: ["alembic", "upgrade", "head"]
+          securityContext: { allowPrivilegeEscalation: false }
+          envFrom:
+            - { configMapRef: { name: carepoint-config } }
+            - { secretRef: { name: carepoint-secrets } }
+      \end{lstlisting}
+      \vspace{3pt}
+      {\scriptsize\color{cpMuted}Headless service resolves \code{@postgres:5432}; \code{alembic} runs strictly once as \code{UID 10001} before backend replicas start.}
+    \end{column}
+  \end{columns}
+  \note{Point out PGDATA=/var/lib/postgresql/data/pgdata inside 03-postgres.yaml: keeping PGDATA in a subdirectory avoids mount-point lost+found errors on ext4 volumes.}
+\end{frame}
+
+% SLIDE 27 — Stateless Deployments, Probes & HPA
+\begin{frame}[fragile]{Zero-Downtime Probes \& HPA Elasticity (\code{05-backend}, \code{08-hpa})}
+  \framesubtitle{Omitting \code{spec.replicas} so HPA owns scaling from 2 to 6 Backend / 2 to 4 Frontend Pods}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{k8s/05-backend.yaml} (No \code{spec.replicas}!)}
+      \begin{lstlisting}[language=bash]
+spec: # Notice: spec.replicas is intentionally omitted!
+  selector: { matchLabels: { app: backend } }
+  template:
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: backend
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: 8000 }
+            initialDelaySeconds: 10
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{k8s/08-hpa.yaml}}
+      \begin{lstlisting}[language=bash]
+kind: HorizontalPodAutoscaler
+metadata: { name: backend }
+spec:
+  scaleTargetRef: { kind: Deployment, name: backend }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+# frontend HPA scales 2 -> 4 Pods at 75% CPU of 50m
+      \end{lstlisting}
+      \vspace{4pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Why omit \code{spec.replicas}?}\\
+        Re-running \code{kubectl apply} during CI/Ansible would reset scaled-out pods back to 2 if \code{replicas: 2} remained in the YAML template.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Calling out omitted spec.replicas and readinessProbe /health vs livenessProbe / shows genuine production engineering insight: if PostgreSQL restarts temporarily, readiness stops routing traffic without killing healthy Python processes.}
+\end{frame}
+
+% SLIDE 28 — How All Tools Interact End-to-End
+\begin{frame}{Five Critical Interaction Contracts Across the Stack}
+  \framesubtitle{How Docker, Terraform, Ansible, AWS IAM, and k3s coordinate without manual wiring}
+  \vspace{-4pt}
+  \begin{tcolorbox}[card, top=5pt, bottom=5pt]
+    \scriptsize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}p{2.7cm}p{3.9cm}p{6.4cm}@{}}
+      \toprule
+      \textbf{Boundary} & \textbf{Artifact / Mechanism} & \textbf{Why It Prevents Failure} \\
+      \midrule
+      \textbf{1. Terraform $\to$ Ansible} & \code{inventory.tf} $\to$ \code{hosts.ini} & Feeds live EIP, \code{private\_ip}, and \code{public\_hostname} straight into \code{CORS\_ORIGINS} with zero manual copy-paste \\
+      \textbf{2. Docker $\to$ Ingress} & \code{VITE\_API\_BASE\_URL=""} + \code{--proxy-headers} & Same immutable images route through local Compose Nginx or k3s Traefik Ingress untouched \\
+      \textbf{3. IAM $\to$ Timer $\to$ K8s} & IMDSv2 + \code{refresh-ecr-secret.sh} + \code{ecr-regcred} & Refreshes 12h ECR pull tokens every 6h so HPA pods scaled days later pull images cleanly \\
+      \textbf{4. Ansible $\to$ Postgres} & \code{@postgres:5432} + \code{kubectl diff} + \code{Job/db-setup} & Adapts Compose hostname (\code{db}) to K8s DNS (\code{postgres}) and prevents concurrent migration locks \\
+      \textbf{5. API $\to$ DB Scale} & Stateless JWTs + \code{SELECT ... FOR UPDATE} & Any backend Pod (2..6) handles any user while PostgreSQL serializes concurrent slot bookings \\
+      \bottomrule
+    \end{tabular}
+  \end{tcolorbox}
+  \vspace{5pt}
+  \begin{tcolorbox}[darkcard, left=10pt, right=10pt, top=5pt, bottom=5pt]
+    \footnotesize\textbf{\color{cpPulse}Key Insight:} Replacing any one layer (e.g., swapping local Compose for k3s or k3s for Amazon EKS) breaks nothing in the application codebase because contracts happen strictly through standard env vars, HTTP headers, DNS, and container images.
+  \end{tcolorbox}
+  \note{This slide ties the whole DevOps diagram together cleanly. Use the 5 rows as a checklist when answering instructor architecture questions.}
+\end{frame}
+
+% ==============================================================================
+% PART VI: OBSERVABILITY — PROMETHEUS & GRAFANA (SLIDES 29 - 33)
+% ==============================================================================
+
+% SLIDE 29 — Observability Status & Scope
+\renewcommand{\secTag}{PART 6 $\cdot$ PROMETHEUS \& GRAFANA OBSERVABILITY}
+\begin{frame}{Observability Architecture: Live Foundation vs Target Stack}
+  \framesubtitle{Honest separation between provisioned host telemetry and full Prometheus/Grafana monitoring}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[mintcard]
+        {\small\bfseries\color{cpDark}Active in Cloud Provisioning Today}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Prometheus Node Exporter (\code{:9100}):} Installed and started as a systemd service by Ansible \code{common} role
+          \item \textbf{k3s \code{metrics-server}:} Collects real-time Pod CPU/RAM for HPA autoscaling
+          \item \textbf{Health Probes:} FastAPI \code{/health} (DB ping), Nginx \code{/healthz}
+          \item \textbf{Opt-In Demo SG Rule:} \code{var.demo\_monitoring\_ports} allows temporary external Prometheus pulls during class demos
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Documented Full Stack (\code{docs/monitoring-alerts.md})}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{FastAPI \code{/metrics}:} \code{prometheus-fastapi-instrumentator} HTTP request rate, status, \& histogram latency
+          \item \textbf{Prometheus (\code{:9090}):} 15s time-series scraping + PromQL alert rule evaluation (\code{alerts.yml})
+          \item \textbf{Exporters:} \code{postgres-exporter} (\code{9187}), \code{cAdvisor} (\code{8080}), \code{blackbox-exporter} (\code{9115})
+          \item \textbf{Alertmanager (\code{:9093}) \& Grafana (\code{:3000}):} Slack/Email routing + real-time dashboards via SSH tunnel
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Be explicit about what is running live right now versus what monitoring-alerts.md defines next: Node Exporter on :9100, metrics-server, and demo\_monitoring\_ports exist in Terraform/Ansible right now; the full Prometheus/Alertmanager/Grafana monitoring stack is specified in docs/monitoring-alerts.md.}
+\end{frame}
+
+% SLIDE 30 — Role of Prometheus, Exporters & Grafana
+\begin{frame}{Role of Prometheus, Exporters, Alertmanager \& Grafana}
+  \framesubtitle{End-to-end telemetry pipeline with internal-only scrape boundaries}
+  \begin{center}
+  \begin{tikzpicture}[
+    scale=0.88, transform shape,
+    x=1cm, y=1cm,
+    ex/.style={draw=cpSage, rounded corners=5pt, fill=white, line width=0.8pt, text width=3.2cm, minimum height=0.95cm, inner sep=4pt, align=center, font=\scriptsize},
+    core/.style={draw=cpBrand, rounded corners=6pt, fill=cpMint, line width=1pt, text width=3.5cm, minimum height=1.35cm, inner sep=6pt, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=cpBrand}
+  ]
+    \node[ex] (e1) at (-4.8, 2.0) {\textbf{Node Exporter (:9100)}\\{\tiny EC2 CPU, RAM, EBS disk}};
+    \node[ex] (e2) at (-4.8, 0.7) {\textbf{FastAPI /metrics (:8000)}\\{\tiny HTTP reqs, 5xx, latency}};
+    \node[ex] (e3) at (-4.8, -0.6) {\textbf{Postgres Exp (:9187)}\\{\tiny \texttt{pg\_up}, active conns, locks}};
+    \node[ex] (e4) at (-4.8, -1.9) {\textbf{cAdvisor + Blackbox}\\{\tiny Containers \& \texttt{/health} probes}};
+
+    \node[core, fill=cpDark, text=white] (prom) at (0, 0.1) {\textbf{Prometheus (:9090)}\\{\tiny Scrapes every 15s (TSDB 15d)}\\{\tiny Evaluates \texttt{alerts.yml}}};
+    \node[core] (am) at (4.8, 1.2) {\textbf{Alertmanager (:9093)}\\{\tiny Groups \& routes \texttt{critical}/}\\\tiny \texttt{warning} to Slack / Email};
+    \node[core] (gf) at (4.8, -1.1) {\textbf{Grafana (:3000)}\\{\tiny Query \& visual dashboards}\\{\tiny Accessed via SSH tunnel}};
+
+    \draw[arr] (e1) -- (prom);
+    \draw[arr] (e2) -- (prom);
+    \draw[arr] (e3) -- (prom);
+    \draw[arr] (e4) -- (prom);
+    \draw[arr] (prom) -- node[above left, font=\tiny, text=cpBrand]{Firing alerts} (am);
+    \draw[arr] (prom) -- node[below left, font=\tiny, text=cpBrand]{PromQL queries} (gf);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-6pt}
+  {\footnotesize\color{cpMuted}\textbf{Separation of Roles:} \textbf{Prometheus} pulls \& stores time-series metrics and triggers rules; \textbf{Alertmanager} deduplicates notifications; \textbf{Grafana} turns raw PromQL metrics into operator dashboards without exposing internal ports to the public Internet.}
+  \note{A classic question is: why both Prometheus and Grafana? Prometheus is the time-series database + scraper + alert evaluator; Grafana is the visualization UI. Separating them keeps internal metrics private while offering rich dashboards.}
+\end{frame}
+
+% SLIDE 31 — FastAPI /metrics & Prometheus Scrape Config
+\begin{frame}[fragile]{Exposing App Metrics \& Prometheus \code{prometheus.yml}}
+  \framesubtitle{FastAPI instrumentation + private \code{backend\_net} / \code{db\_net} scraping + Blackbox probes}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      {\scriptsize\bfseries\color{cpDark} FastAPI Instrumentation (\code{monitoring-alerts.md})}
+      \begin{lstlisting}[language=Python]
+from prometheus_fastapi_instrumentator \
+  import Instrumentator
+
+Instrumentator().instrument(app).expose(
+    app,
+    endpoint="/metrics",
+    include_in_schema=False,
+)
+      \end{lstlisting}
+      \vspace{4pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Internal Only Security:}\\
+        Nginx/Ingress does \textbf{not} route public traffic to \code{/metrics}; Prometheus scrapes \code{backend:8000/metrics} internally and creates a read-only PG role with \code{GRANT pg\_monitor TO exporter;}}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{prometheus.yml} --- Target Scrape Jobs}
+      \begin{lstlisting}[language=bash]
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: "carepoint-backend"
+    metrics_path: /metrics
+    static_configs: [{ targets: ["backend:8000"] }]
+  - job_name: "postgres"
+    static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  - job_name: "node"
+    static_configs: [{ targets: ["host.docker.internal:9100"] }]
+  - job_name: "blackbox-http"
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets: [http://nginx/healthz, http://nginx/health]
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+  \note{Highlight GRANT pg\_monitor TO exporter: even monitoring uses least privilege instead of sharing the application owner password.}
+\end{frame}
+
+% SLIDE 32 — PromQL Alert Rules & Alertmanager
+\begin{frame}[fragile]{Automated Threshold Alerting (\code{alerts.yml} \& \code{alertmanager.yml})}
+  \framesubtitle{Catching API errors, p95 latency spikes, Postgres outages, and EBS disk saturation early}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      {\scriptsize\bfseries\color{cpDark} \code{alerts.yml} --- Verified PromQL Expressions}
+      \begin{lstlisting}[language=bash]
+- alert: HighApi5xxErrorRate
+  expr: |
+    (sum(rate(http_requests_total{job="carepoint-backend",
+      status=~"5.."}[5m])) /
+     clamp_min(sum(rate(http_requests_total{
+      job="carepoint-backend"}[5m])), 0.001)) > 0.05
+  for: 3m
+  labels: { severity: critical }
+
+- alert: HighApiLatencyP95
+  expr: histogram_quantile(0.95,
+    sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 1.0
+  for: 5m
+
+- alert: HostDiskSpaceCritical
+  expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"}
+         / node_filesystem_size_bytes{mountpoint="/"})) > 0.92
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Alert Rules Matrix}\par\vspace{4pt}
+        \scriptsize\setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}lll@{}}
+          \toprule
+          \textbf{Alert} & \textbf{Trigger} & \textbf{Sev} \\
+          \midrule
+          \code{TargetDown} & \code{up == 0} (2m) & Crit \\
+          \code{HttpProbeFailed} & \code{probe\_success == 0} & Crit \\
+          \code{HighApi5xxRate} & \code{> 5\%} (3m) & Crit \\
+          \code{HighLatencyP95} & \code{> 1.0s} (5m) & Warn \\
+          \code{PostgresDown} & \code{pg\_up == 0} (1m) & Crit \\
+          \code{DiskCritical} & \code{> 92\%} full & Crit \\
+          \bottomrule
+        \end{tabular}
+      \end{tcolorbox}
+      \vspace{4pt}
+      {\scriptsize\color{cpMuted}\textbf{Alertmanager Routing:} Groups by \code{[alertname, severity]}, waits 30s, repeats \code{critical} every 30m to Slack/Webhook (\code{send\_resolved: true}).}
+    \end{column}
+  \end{columns}
+  \note{Walk through the PromQL division by clamp\_min(..., 0.001): it prevents divide-by-zero NaN alerts during low-traffic demo hours.}
+\end{frame}
+
+% SLIDE 33 — Grafana Dashboards & Secure Tunnel Access
+\begin{frame}[fragile]{Grafana Dashboards \& Zero-Trust SSH Tunnel Access}
+  \framesubtitle{Prebuilt infrastructure dashboards + custom API panels without exposing ports \code{:3000}/\code{:9090}}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Core Dashboards in Grafana}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{ID \code{1860} (Node Exporter Full):} EC2 CPU steal, memory pressure, swap \& EBS disk IO
+          \item \textbf{ID \code{14282} (cAdvisor / Docker):} Per-container CPU, RAM, and restart counts
+          \item \textbf{ID \code{9628} (PostgreSQL):} Active connections, buffer cache hit ratio, locks
+          \item \textbf{Custom Carepoint API Panel:} Request rate by status, 5xx \%, p50/p95/p99 latency, Blackbox uptime
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\scriptsize\bfseries\color{cpDark} Secure Operator Access (Instead of Public \code{0.0.0.0:3000})}
+      \begin{lstlisting}[language=bash]
+# 1. Bind Grafana strictly on localhost (127.0.0.1:3000)
+# 2. Tunnel securely over SSH from operator workstation:
+ssh -i ~/.ssh/carepoint.pem \
+    -N -L 3000:127.0.0.1:3000 ubuntu@<EC2_PUBLIC_IP>
+
+# 3. Validate configs cleanly before launch:
+promtool check rules monitoring/alerts.yml
+amtool check-config monitoring/alertmanager.yml
+      \end{lstlisting}
+      \vspace{4pt}
+      \begin{tcolorbox}[mintcard]
+        {\scriptsize\textbf{Live Alert Test Drill:} Stop backend briefly in staging (\code{docker compose stop backend}), verify \code{Pending} $\to$ \code{Firing} in \code{/alerts}, then restore for \code{Resolved}.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Remind the class: Grafana binds 127.0.0.1:3000 in production so attackers cannot brute-force dashboards over HTTP; operators simply open an SSH port-forward tunnel.}
+\end{frame}
+
+% ==============================================================================
+% PART VII: VERIFICATION, SCALING ROADMAP & CONCLUSION (SLIDES 34 - 35)
+% ==============================================================================
+
+% SLIDE 34 — Instructor Verification & Cloud Scaling Roadmap
+\renewcommand{\secTag}{PART 7 $\cdot$ VERIFICATION \& SCALING PATH}
+\begin{frame}[fragile]{Instructor Demo Verification \& Multi-Node Cloud Roadmap}
+  \framesubtitle{Live verification checklist + clean path from single EC2 demo to managed AWS}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      {\scriptsize\bfseries\color{cpDark} Live Presentation Verification Commands}
+      \begin{lstlisting}[language=bash]
+# 1. Provisioned AWS state & generated inventory
+terraform output
+
+# 2. Kubernetes workloads, storage & autoscalers
+kubectl get pods,svc,ingress,pvc,hpa
+
+# 3. Re-run Ansible to prove idempotency (changed=0)
+ansible-playbook -i ansible/inventory/hosts.ini \
+  ansible/playbooks/deploy.yml
+
+# 4. Live API, health, OpenAPI & Node Exporter metrics
+curl -fsS http://<EIP>/health
+curl -fsS http://<EIP>:9100/metrics | head -n 5
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{tcolorbox}[card]
+        {\small\bfseries\color{cpDark}Clean Path Beyond Demo Scale}\par\vspace{5pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Phase 1 (Current):} Single \code{t3.small} EC2 + \code{k3s} + 2G swap + HPA (\code{2--6} backend, \code{2--4} frontend)
+          \item \textbf{Phase 2 (Multi-Node k3s):} Add Terraform worker EC2s + Ansible \code{k3s\_agent} over VPC \code{private\_ip}; HPAs schedule across nodes automatically
+          \item \textbf{Phase 3 (Managed AWS):} Swap manifests cleanly onto \textbf{Amazon EKS} + \textbf{Amazon RDS Postgres} + \textbf{AWS ALB} + \textbf{S3StorageBackend} with zero FastAPI/React rewrites
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \note{Use these 4 verification commands live during your instructor walkthrough to prove AWS provisioning, pod orchestration, idempotent changed=0 automation, and live Node Exporter telemetry.}
+\end{frame}
+
+% SLIDE 35 — Key Takeaways & Closing
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[cpDark] (current page.south west) rectangle (current page.north east);
+    \draw[cpPulse, line width=2pt, line join=round]
+      ([xshift=0.9cm,yshift=1.25cm]current page.south west) -- ++(4.2,0) -- ++(0.3,0.65) -- ++(0.32,-1.05) -- ++(0.36,1.35) -- ++(0.30,-0.95) -- ++(0.24,0) -- ++(7.8,0);
+  \end{tikzpicture}
+  \vspace{0.6cm}
+  {\color{cpPulse}\scriptsize\bfseries SUMMARY \& KEY TAKEAWAYS}\par\vspace{4pt}
+  {\color{white}\fontsize{18}{22}\selectfont\bfseries Carepoint Engineering Takeaways}
+  \par\vspace{0.55cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card]
+        {\color{cpDark}\small\bfseries Safe Application Core}\par\vspace{4pt}
+        {\scriptsize React 18 (21 routes) + FastAPI (33 endpoints) + PostgreSQL 16 (8 tables) guarantee zero double-bookings via \code{FOR UPDATE} and partial unique index.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card]
+        {\color{cpDark}\small\bfseries Automated Cloud Pipeline}\par\vspace{4pt}
+        {\scriptsize Docker multi-stage images + Terraform (20 resources) + Ansible (5 roles, \code{changed=0}) deploy k3s cleanly with IMDSv2 keyless ECR auth.}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card]
+        {\color{cpDark}\small\bfseries Elastic \& Observable}\par\vspace{4pt}
+        {\scriptsize \code{metrics-server} + HPA scale Pods dynamically while Node Exporter, Prometheus PromQL alerts, and Grafana protect SLOs privately.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.8cm}
+  \begin{center}
+    {\color{white}\large\bfseries Thank You --- Questions \& Live Walkthrough}\\
+    \vspace{4pt}
+    {\color{cpSage}\scriptsize Docs: \code{architecture.md} $\cdot$ \code{api.md} $\cdot$ \code{deployment.md} $\cdot$ \code{kubernetes.md} $\cdot$ \code{infrastructure-flow.md} $\cdot$ \code{monitoring-alerts.md}}
+  \end{center}
+  \note{Thank the instructor and audience, invite questions, and open the terminal for live Terraform output / kubectl get pods,hpa / browser demo.}
+\end{frame}
+}
+
+\end{document}

@@ -3,7 +3,6 @@ kind: Deployment
 metadata:
   name: backend
 spec:
-  replicas: 2
   selector:
     matchLabels:
       app: backend
@@ -12,11 +11,17 @@ spec:
       labels:
         app: backend
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
       containers:
         - name: backend
           image: fawzy2077/carepoint-backend:1.0
           ports:
             - containerPort: 8000
+          securityContext:
+            allowPrivilegeEscalation: false
           envFrom:
             - configMapRef:
                 name: carepoint-config

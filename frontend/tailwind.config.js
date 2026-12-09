@@ -4,7 +4,15 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        display: [
+          "'Bricolage Grotesque'",
+          "Figtree",
+          "Inter",
+          "system-ui",
+          "sans-serif",
+        ],
         sans: [
+          "Figtree",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
@@ -16,17 +24,21 @@ export default {
       colors: {
         canvas: "#F6F8F7",
         sidebar: "#FAFBFB",
+        ink: "#132226",
+        muted: "#5B6E72",
+        sage: "#CADFD7",
+        pulse: "#3FD0A5",
         calm: {
-          50: "#F3F8F6",
-          100: "#E4EFEA",
+          50: "#EEF5F4",
+          100: "#D5E8E6",
           200: "#CADFD7",
-          600: "#3E6B62",
-          700: "#2C544D",
+          600: "#5B6E72",
+          700: "#17636B",
         },
         brand: {
           50: "#EEF5F4",
           100: "#D5E8E6",
-          200: "#AED3CF",
+          200: "#CADFD7",
           600: "#17636B",
           700: "#124E57",
           800: "#0D3C43",
@@ -34,9 +46,10 @@ export default {
         },
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgba(16, 24, 40, 0.04)",
-        control: "0 1px 2px 0 rgba(16, 24, 40, 0.05)",
-        calm: "0 10px 30px -12px rgba(18, 78, 87, 0.12)",
+        card: "0 1px 2px 0 rgba(13, 60, 67, 0.04)",
+        control: "0 1px 2px 0 rgba(13, 60, 67, 0.06)",
+        calm: "0 12px 30px -14px rgba(13, 60, 67, 0.16)",
+        board: "0 20px 50px -28px rgba(13, 60, 67, 0.45)",
       },
     },
   },

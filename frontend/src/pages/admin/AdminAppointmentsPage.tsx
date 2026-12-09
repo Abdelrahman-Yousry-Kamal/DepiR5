@@ -34,10 +34,10 @@ export function AdminAppointmentsPage() {
       subtitle="Platform-wide visibility into all scheduled, completed, and cancelled consultations."
     >
       <div className="space-y-4">
-        <Card className="p-3">
+        <Card className="p-3.5">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="h-4 w-4 text-muted absolute left-3 top-3" />
               <input
                 type="text"
                 value={search}
@@ -46,7 +46,7 @@ export function AdminAppointmentsPage() {
                   setPage(1);
                 }}
                 placeholder="Search by patient name, doctor name, or specialty..."
-                className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none"
+                className="w-full rounded-[8px] border border-[#AFC4C0] bg-white pl-9 pr-3 h-10 text-sm text-ink placeholder:text-[#86999D] focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
               />
             </div>
             <select
@@ -56,7 +56,7 @@ export function AdminAppointmentsPage() {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="sm:w-48 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700"
+              className="sm:w-48 rounded-[8px] border border-[#AFC4C0] bg-white px-3 h-10 text-sm text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
             >
               <option value="">All statuses</option>
               <option value="confirmed">Confirmed</option>
@@ -83,38 +83,38 @@ export function AdminAppointmentsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                      <th className="py-2.5 px-4">Patient</th>
-                      <th className="py-2.5 px-4">Clinician</th>
-                      <th className="py-2.5 px-4">Date &amp; Time (UTC)</th>
-                      <th className="py-2.5 px-4">Duration</th>
-                      <th className="py-2.5 px-4">Reason</th>
-                      <th className="py-2.5 px-4">Status</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Patient</th>
+                      <th className="py-3 px-4">Clinician</th>
+                      <th className="py-3 px-4">Date &amp; Time (UTC)</th>
+                      <th className="py-3 px-4">Duration</th>
+                      <th className="py-3 px-4">Reason</th>
+                      <th className="py-3 px-4">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.items.map((appt) => (
-                      <tr key={appt.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4">
-                          <p className="font-medium text-slate-900">{appt.patient.full_name}</p>
-                          <p className="text-xs text-slate-500">{appt.patient.email}</p>
+                      <tr key={appt.id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-3 px-4">
+                          <p className="font-semibold text-ink">{appt.patient.full_name}</p>
+                          <p className="text-xs text-muted">{appt.patient.email}</p>
                         </td>
-                        <td className="py-2.5 px-4">
-                          <p className="font-medium text-slate-900">{appt.doctor.full_name}</p>
-                          <p className="text-xs text-slate-500">{appt.doctor.specialty}</p>
+                        <td className="py-3 px-4">
+                          <p className="font-semibold text-ink">{appt.doctor.full_name}</p>
+                          <p className="text-xs text-muted">{appt.doctor.specialty}</p>
                         </td>
-                        <td className="py-2.5 px-4 tabular-nums">
-                          <p className="font-medium text-slate-800">
+                        <td className="py-3 px-4 tabular-nums">
+                          <p className="font-medium text-ink">
                             {formatUtcDate(appt.scheduled_at)}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted">
                             {formatUtcTimeOnly(appt.scheduled_at)} UTC
                           </p>
                         </td>
-                        <td className="py-2.5 px-4 text-slate-600 tabular-nums">
+                        <td className="py-3 px-4 text-muted tabular-nums">
                           {appt.duration} min
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-600 max-w-xs truncate">
+                        <td className="py-3 px-4 text-[13px] text-muted max-w-xs truncate">
                           {appt.reason || "—"}
                         </td>
                         <td className="py-2.5 px-4">

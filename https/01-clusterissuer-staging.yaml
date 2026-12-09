@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    # Test against Let's Encrypt staging first to protect production rate limits
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: abdelrahman.kamal@ejust.edu.eg
+    privateKeySecretRef:
+      name: letsencrypt-staging-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

@@ -6,9 +6,47 @@
       - curl
       - gnupg
       - unzip
+      - open-iscsi
+      - prometheus-node-exporter
     state: present
     update_cache: true
     cache_valid_time: 3600
+    lock_timeout: 120
+
+- name: Ensure Prometheus Node Exporter service is enabled and running
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+
+- name: Allocate 2GB swapfile
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  args:
+    creates: /swapfile
+
+- name: Ensure swapfile permissions are 0600
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+
+- name: Check active swap devices
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: active_swap
+  changed_when: false
+
+- name: Format and enable swapfile
+  ansible.builtin.shell: mkswap /swapfile && swapon /swapfile
+  when: "'/swapfile' not in active_swap.stdout"
+
+- name: Persist swapfile in fstab
+  ansible.posix.mount:
+    path: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    passno: "0"
+    dump: "0"
+    state: present
 
 - name: Check if AWS CLI v2 is installed
   ansible.builtin.stat:

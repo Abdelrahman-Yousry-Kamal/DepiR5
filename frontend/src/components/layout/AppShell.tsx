@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
-  Activity,
   Calendar,
   CalendarClock,
   ClipboardList,
@@ -20,6 +19,7 @@ import {
 import { useAuth } from "../../lib/auth-context";
 import { getInitials } from "../../lib/format";
 import type { UserRole } from "../../types/api";
+import { BrandMark } from "../ui/BrandMark";
 
 interface NavItem {
   to: string;
@@ -75,33 +75,23 @@ export function AppShell({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-sidebar border-r border-slate-200/90 w-[232px]">
-      <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200/80">
-        <div className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-md bg-brand-700 text-white flex items-center justify-center shadow-control">
-            <Activity className="h-3.5 w-3.5" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-sm font-semibold tracking-[-0.02em] text-slate-900">
-              Carepoint
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              {user.role}
-            </span>
-          </div>
-        </div>
+    <div className="flex flex-col h-full bg-sidebar border-r border-sage w-[236px]">
+      <div className="h-16 px-4 flex items-center justify-between border-b border-sage">
+        <Link to="/" className="group">
+          <BrandMark size="sm" roleTag={user.role} />
+        </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden text-slate-500 hover:text-slate-900 p-1"
+          className="lg:hidden text-muted hover:text-ink p-1 rounded-[8px] hover:bg-brand-50"
           aria-label="Close navigation"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto" aria-label="Sidebar">
-        <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Sidebar">
+        <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
           Workspace
         </div>
         {navItems.map((item) => {
@@ -112,10 +102,10 @@ export function AppShell({
               to={item.to}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium transition-colors border ${
+                `group flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[14px] font-medium transition-colors ${
                   isActive
-                    ? "bg-white text-slate-900 border-slate-200/90 shadow-control"
-                    : "border-transparent text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+                    ? "bg-brand-700 text-white shadow-control"
+                    : "text-muted hover:bg-brand-50 hover:text-ink"
                 }`
               }
             >
@@ -123,7 +113,7 @@ export function AppShell({
                 <>
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-brand-700" : "text-slate-400 group-hover:text-slate-600"
+                      isActive ? "text-white" : "text-muted group-hover:text-brand-700"
                     }`}
                   />
                   <span>{item.label}</span>
@@ -133,18 +123,18 @@ export function AppShell({
           );
         })}
 
-        <div className="pt-3 mt-3 border-t border-slate-200/80">
-          <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+        <div className="pt-4 mt-4 border-t border-sage">
+          <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
             Account
           </div>
           <NavLink
             to="/settings"
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `group flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium transition-colors border ${
+              `group flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[14px] font-medium transition-colors ${
                 isActive
-                  ? "bg-white text-slate-900 border-slate-200/90 shadow-control"
-                  : "border-transparent text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+                  ? "bg-brand-700 text-white shadow-control"
+                  : "text-muted hover:bg-brand-50 hover:text-ink"
               }`
             }
           >
@@ -152,7 +142,7 @@ export function AppShell({
               <>
                 <Settings
                   className={`h-4 w-4 shrink-0 ${
-                    isActive ? "text-brand-700" : "text-slate-400 group-hover:text-slate-600"
+                    isActive ? "text-white" : "text-muted group-hover:text-brand-700"
                   }`}
                 />
                 <span>Profile Settings</span>
@@ -162,20 +152,20 @@ export function AppShell({
         </div>
       </nav>
 
-      <div className="p-3 border-t border-slate-200/80 bg-white/70 space-y-2.5">
+      <div className="p-3.5 border-t border-sage bg-white space-y-3">
         <div className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-md bg-slate-100 border border-slate-200/90 text-slate-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+          <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
             {getInitials(user.full_name)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-slate-900 truncate">{user.full_name}</p>
-            <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+            <p className="text-[13px] font-semibold text-ink truncate">{user.full_name}</p>
+            <p className="text-[11px] text-muted truncate">{user.email}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-1.5 px-2.5 h-7 rounded-md border border-slate-200/90 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-control transition-colors"
+          className="w-full flex items-center justify-center gap-1.5 px-2.5 h-8 rounded-[8px] border border-sage bg-white text-xs font-semibold text-muted hover:bg-brand-50 hover:text-ink transition-colors"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign out
@@ -197,7 +187,7 @@ export function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/30"
+            className="fixed inset-0 bg-[#0D3C43]/30 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-50">{sidebarContent}</aside>
@@ -206,38 +196,38 @@ export function AppShell({
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+        <header className="sticky top-0 z-30 h-16 bg-canvas/92 backdrop-blur-md border-b border-sage px-4 sm:px-8 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden text-slate-600 hover:text-slate-900 p-1.5 rounded-md border border-slate-200 bg-white"
+              className="lg:hidden text-ink p-1.5 rounded-[8px] border border-sage bg-white hover:bg-brand-50"
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-[15px] font-semibold text-slate-900 tracking-[-0.015em] truncate">
+              <h1 className="font-display text-lg sm:text-[22px] font-bold text-brand-800 tracking-[-0.02em] truncate">
                 {title}
               </h1>
               {subtitle && (
-                <p className="text-xs text-slate-500 truncate hidden sm:block">{subtitle}</p>
+                <p className="text-xs text-muted truncate hidden sm:block">{subtitle}</p>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <span
-              className="hidden md:inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-mono text-slate-500 tabular-nums"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-sage bg-white px-2.5 py-1 text-xs font-medium text-brand-700 tabular-nums"
               title="All consultation schedules operate in Coordinated Universal Time"
             >
-              <Clock className="h-3 w-3 text-slate-400" />
+              <Clock className="h-3 w-3 text-brand-600" />
               {utcNow} UTC
             </span>
             {actions}
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 py-5 max-w-6xl w-full mx-auto animate-panel-swap">
+        <main className="flex-1 px-4 sm:px-8 py-6 max-w-[1100px] w-full mx-auto animate-panel-swap">
           {children}
         </main>
       </div>
