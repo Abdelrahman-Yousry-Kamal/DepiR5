@@ -11,7 +11,17 @@ image_tag: "latest"
 # --- Application & CORS ---
 app_env: "production"
 public_hostname: "{{ hostvars[inventory_hostname]['public_hostname'] | default(ansible_host) }}"
-cors_origins: "http://{{ public_hostname }}"
+# https when enable_tls is true, otherwise plain http
+cors_origins: "{{ 'https' if enable_tls | bool else 'http' }}://{{ public_hostname }}"
+
+# --- HTTPS (docs/https.md) ---
+enable_tls: true
+# tls_domain comes from the inventory (terraform writes it from var.domain_name).
+# Only set it here if you edit hosts.ini by hand. Empty = self-signed certificate.
+# tls_domain: "carepoint.example.com"
+tls_email: "you@example.com"
+# Use true first to test without hitting Let's Encrypt rate limits (cert will be untrusted)
+tls_staging: false
 
 # --- PostgreSQL & JWT Secrets (replace before deploying) ---
 postgres_db: "carepoint"

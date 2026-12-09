@@ -1,0 +1,18 @@
+#!/bin/bash
+# Managed by Ansible. Renews the Let's Encrypt certificate (no-op unless it is
+# within 30 days of expiry), copies it where Nginx reads it and reloads Nginx.
+set -euo pipefail
+
+docker run --rm \
+  -v /opt/carepoint/letsencrypt:/etc/letsencrypt \
+  -v /opt/carepoint/certbot-www:/var/www/certbot \
+  {{ certbot_image }} renew --quiet --webroot -w /var/www/certbot
+
+LIVE=/opt/carepoint/letsencrypt/live/{{ tls_domain }}
+install -m 0644 "$LIVE/fullchain.pem" /opt/carepoint/certs/fullchain.pem.new
+install -m 0600 "$LIVE/privkey.pem"   /opt/carepoint/certs/privkey.pem.new
+mv /opt/carepoint/certs/fullchain.pem.new /opt/carepoint/certs/fullchain.pem
+mv /opt/carepoint/certs/privkey.pem.new   /opt/carepoint/certs/privkey.pem
+
+cd /opt/carepoint
+{{ compose_cmd }} exec -T nginx nginx -s reload

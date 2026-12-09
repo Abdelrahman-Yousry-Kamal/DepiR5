@@ -41,6 +41,15 @@
     mode: "0644"
   notify: Reload Carepoint Nginx
 
+- name: Copy shared Nginx location rules (mounted by compose.yaml)
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../docker/nginx-locations.conf"
+    dest: /opt/carepoint/docker/nginx-locations.conf
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+  notify: Reload Carepoint Nginx
+
 - name: Write protected .env file
   ansible.builtin.template:
     src: env.j2
@@ -49,6 +58,10 @@
     group: ubuntu
     mode: "0600"
   no_log: true
+
+- name: Prepare HTTPS (certs dir, nginx.tls.conf, placeholder certificate)
+  ansible.builtin.include_tasks: tls_prepare.yml
+  when: enable_tls | bool
 
 - name: Authenticate Docker to Amazon ECR
   ansible.builtin.shell: |
@@ -62,13 +75,13 @@
 
 - name: Pull configured container images
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml pull
+    cmd: "{{ compose_cmd }} pull"
     chdir: /opt/carepoint
   changed_when: false
 
 - name: Start PostgreSQL and wait until healthy
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --wait db
+    cmd: "{{ compose_cmd }} up -d --wait db"
     chdir: /opt/carepoint
   register: db_up_result
   changed_when: >-
@@ -78,14 +91,14 @@
 
 - name: Run Alembic migrations once
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml run --rm --no-deps migrate
+    cmd: "{{ compose_cmd }} run --rm --no-deps migrate"
     chdir: /opt/carepoint
   register: migrate_result
   changed_when: "'Running upgrade' in (migrate_result.stdout + migrate_result.stderr)"
 
 - name: Start or update backend and frontend and wait for health
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --no-deps --wait backend frontend
+    cmd: "{{ compose_cmd }} up -d --no-deps --wait backend frontend"
     chdir: /opt/carepoint
   register: app_up_result
   changed_when: >-
@@ -95,7 +108,7 @@
 
 - name: Start or update Nginx reverse proxy
   ansible.builtin.command:
-    cmd: docker compose --env-file deployment/.env -f deployment/compose.yaml up -d --no-deps --remove-orphans --wait nginx
+    cmd: "{{ compose_cmd }} up -d --no-deps --remove-orphans --wait nginx"
     chdir: /opt/carepoint
   register: nginx_up_result
   changed_when: >-
@@ -103,16 +116,21 @@
     'Created' in (nginx_up_result.stdout + nginx_up_result.stderr) or
     'Recreated' in (nginx_up_result.stdout + nginx_up_result.stderr)
 
+- name: Obtain Let's Encrypt certificate and set up renewal
+  ansible.builtin.include_tasks: tls_issue.yml
+  when: enable_tls | bool and tls_domain != ''
+
 - name: Flush handlers before verifying endpoints
   ansible.builtin.meta: flush_handlers
 
 - name: Verify API health and OpenAPI schema through Nginx
   ansible.builtin.uri:
-    url: "{{ item }}"
+    url: "{{ 'https' if enable_tls | bool else 'http' }}://127.0.0.1{{ item }}"
     status_code: 200
+    validate_certs: false   # 127.0.0.1 never matches the certificate name
   loop:
-    - http://127.0.0.1/health
-    - http://127.0.0.1/openapi.json
+    - /health
+    - /openapi.json
   register: endpoint_check
   until: endpoint_check.status == 200
   retries: 10

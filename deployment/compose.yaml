@@ -139,6 +139,7 @@ services:
       - "${HTTP_PORT:-80}:80"
     volumes:
       - ${NGINX_CONF_PATH:-../docker/nginx.conf}:/etc/nginx/conf.d/default.conf:ro
+      - ../docker/nginx-locations.conf:/etc/nginx/snippets/carepoint-locations.conf:ro
     networks:
       - public
       - frontend_net

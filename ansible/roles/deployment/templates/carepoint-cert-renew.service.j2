@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew Carepoint TLS certificate
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/carepoint-cert-renew.sh

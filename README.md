@@ -141,5 +141,6 @@ docker compose -f compose.yaml -f compose.local.yaml up -d --build
 ## Further Documentation
 
 - [Deployment & Operations Guide (Docker, Compose, Ansible, Terraform Contract)](docs/deployment.md)
+- [HTTPS / TLS certificates (Let's Encrypt, self-signed)](docs/https.md)
 - [Architecture & AWS Readiness](docs/architecture.md)
 - [REST API Reference](docs/api.md)

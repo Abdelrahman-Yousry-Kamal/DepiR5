@@ -1,0 +1,14 @@
+# HTTPS override. Added by Ansible when enable_tls is true:
+#   docker compose -f compose.yaml -f compose.tls.yaml up -d
+# Set NGINX_CONF_PATH=../docker/nginx.tls.conf in .env (the env.j2 template does it).
+#
+# /opt/carepoint/certs/{fullchain,privkey}.pem  -> served by Nginx
+# /opt/carepoint/certbot-www                    -> ACME http-01 challenge files
+
+services:
+  nginx:
+    ports:
+      - "443:443"
+    volumes:
+      - ../certs:/etc/nginx/certs:ro
+      - ../certbot-www:/var/www/certbot:ro

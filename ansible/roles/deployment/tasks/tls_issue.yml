@@ -1,0 +1,43 @@
+---
+# Runs AFTER nginx is up on port 80 (it serves /.well-known/acme-challenge/ from certbot-www).
+- name: Request Let's Encrypt certificate
+  ansible.builtin.command:
+    argv: >-
+      {{ ['docker', 'run', '--rm',
+          '-v', '/opt/carepoint/letsencrypt:/etc/letsencrypt',
+          '-v', '/opt/carepoint/certbot-www:/var/www/certbot',
+          certbot_image, 'certonly', '--webroot', '-w', '/var/www/certbot',
+          '-d', tls_domain, '--email', tls_email,
+          '--agree-tos', '--no-eff-email', '--non-interactive']
+         + (['--staging'] if tls_staging | bool else []) }}
+    creates: "/opt/carepoint/letsencrypt/live/{{ tls_domain }}/fullchain.pem"
+
+- name: Install certificate renewal script
+  ansible.builtin.template:
+    src: carepoint-cert-renew.sh.j2
+    dest: /usr/local/bin/carepoint-cert-renew.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install renewal systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - carepoint-cert-renew.service
+    - carepoint-cert-renew.timer
+
+- name: Enable renewal timer
+  ansible.builtin.systemd_service:
+    name: carepoint-cert-renew.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# Copies the new certificate into /opt/carepoint/certs and reloads Nginx.
+# Same script the timer uses, so the first issuance and every renewal take the same path.
+- name: Install issued certificate into Nginx and reload
+  ansible.builtin.command: /usr/local/bin/carepoint-cert-renew.sh
+  changed_when: true

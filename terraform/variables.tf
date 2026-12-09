@@ -72,8 +72,4 @@ variable "my_ip_cidr" {
   type        = string
 }
 
-variable "demo_monitoring_ports" {
-  description = "Optional extra TCP ports exposed for monitoring demos (e.g. [9100, 9090, 3000])"
-  type        = list(number)
-  default     = []
-}
+

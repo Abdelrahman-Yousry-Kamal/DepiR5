@@ -29,8 +29,8 @@ output "environment" {
 }
 
 output "app_hostname" {
-  description = "Public hostname used for the app and CORS (no domain, so it's the elastic IP)"
-  value       = aws_eip.app.public_ip
+  description = "Public hostname used for the app, CORS and the https certificate (domain_name if set, else the elastic IP)"
+  value       = var.domain_name != "" ? var.domain_name : aws_eip.app.public_ip
 }
 
 output "aws_region" {
@@ -52,4 +52,9 @@ output "ecr_frontend_repo_url" {
 
 output "ssh_command" {
   value = "ssh -i ${var.ssh_private_key_path} ubuntu@${aws_eip.app.public_ip}"
+}
+
+output "dns_record_to_create" {
+  description = "Create this A record at your DNS provider before running ansible with a domain"
+  value       = var.domain_name != "" ? "${var.domain_name}  A  ${aws_eip.app.public_ip}" : "not needed (domain_name is empty)"
 }

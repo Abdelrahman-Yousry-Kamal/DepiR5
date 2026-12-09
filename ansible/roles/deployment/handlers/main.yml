@@ -2,9 +2,9 @@
 - name: Reload Carepoint Nginx
   ansible.builtin.shell: |
     set -euo pipefail
-    if docker compose --env-file deployment/.env -f deployment/compose.yaml ps --status running --services | grep -qx 'nginx'; then
-      docker compose --env-file deployment/.env -f deployment/compose.yaml exec -T nginx nginx -t
-      docker compose --env-file deployment/.env -f deployment/compose.yaml exec -T nginx nginx -s reload
+    if {{ compose_cmd }} ps --status running --services | grep -qx 'nginx'; then
+      {{ compose_cmd }} exec -T nginx nginx -t
+      {{ compose_cmd }} exec -T nginx nginx -s reload
     fi
   args:
     chdir: /opt/carepoint

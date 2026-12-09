@@ -21,5 +21,4 @@ ssh_private_key_path = "~/.ssh/carepoint"
 #   export TF_VAR_my_ip_cidr=x.x.x.x/32
 my_ip_cidr = "x.x.x.x/32"
 
-# Uncomment only for temporary monitoring demos:
-# demo_monitoring_ports = [9100, 9090, 3000]
+

@@ -8,4 +8,5 @@ app_servers
 
 [carepoint:vars]
 app_env=${app_env}
-public_hostname=${public_ip}
+public_hostname=${domain_name != "" ? domain_name : public_ip}
+tls_domain=${domain_name}
