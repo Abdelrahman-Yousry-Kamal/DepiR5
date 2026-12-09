@@ -12,20 +12,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-xs font-medium text-slate-700">
+          <label htmlFor={inputId} className="block text-[13px] font-medium text-ink">
             {label}
           </label>
         )}
         <input
           ref={ref}
           id={inputId}
-          className={`block w-full rounded-md border bg-white px-3 h-9 text-[13px] text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/15 disabled:bg-slate-50 disabled:text-slate-500 ${
-            error ? "border-red-300 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300/90"
+          className={`block w-full rounded-[8px] border bg-white px-3 h-10 text-[14px] text-ink placeholder:text-[#86999D] transition-colors focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-canvas disabled:text-muted ${
+            error
+              ? "border-[#E3B1AC] focus:border-[#B3261E] focus:ring-[#B3261E]/20"
+              : "border-[#AFC4C0]"
           } ${className}`}
           {...props}
         />
-        {hint && !error && <p className="text-[11px] text-slate-500">{hint}</p>}
-        {error && <p className="text-[11px] text-red-600 font-medium">{error}</p>}
+        {hint && !error && <p className="text-xs text-muted">{hint}</p>}
+        {error && <p className="text-xs text-[#B3261E] font-medium">{error}</p>}
       </div>
     );
   }

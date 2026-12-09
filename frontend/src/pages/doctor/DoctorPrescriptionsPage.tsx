@@ -130,48 +130,48 @@ export function DoctorPrescriptionsPage() {
           />
         ) : (
           <>
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-brand-50">
               {rxQuery.data.items.map((rx) => (
-                <div key={rx.id} className="p-4 space-y-2.5">
+                <div key={rx.id} className="p-4 sm:p-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="font-display text-sm font-bold text-ink">
                         {rx.patient_name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-muted">
                         Visit: {formatUtcDateTime(rx.scheduled_at)}
                       </p>
                     </div>
-                    <span className="text-xs text-slate-400 tabular-nums">
+                    <span className="text-xs text-muted tabular-nums">
                       Issued {formatUtcDateTime(rx.created_at)}
                     </span>
                   </div>
 
                   {rx.instructions && (
-                    <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded px-3 py-1.5">
+                    <p className="text-[13px] text-ink bg-brand-50 border border-sage rounded-[8px] px-3.5 py-2">
                       {rx.instructions}
                     </p>
                   )}
 
-                  <div className="overflow-x-auto border border-slate-200 rounded-md">
+                  <div className="overflow-x-auto border border-sage rounded-[8px]">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-brand-50 border-b border-sage text-muted font-semibold">
                           <th className="py-2 px-3">Medication</th>
                           <th className="py-2 px-3">Dosage</th>
                           <th className="py-2 px-3">Frequency</th>
                           <th className="py-2 px-3">Duration</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-brand-50">
                         {rx.items.map((item) => (
                           <tr key={item.id}>
-                            <td className="py-2 px-3 font-medium text-slate-900">
+                            <td className="py-2.5 px-3 font-semibold text-ink">
                               {item.medication}
                             </td>
-                            <td className="py-2 px-3 text-slate-700">{item.dosage}</td>
-                            <td className="py-2 px-3 text-slate-700">{item.frequency}</td>
-                            <td className="py-2 px-3 text-slate-700">{item.duration}</td>
+                            <td className="py-2.5 px-3 text-ink">{item.dosage}</td>
+                            <td className="py-2.5 px-3 text-muted">{item.frequency}</td>
+                            <td className="py-2.5 px-3 text-muted">{item.duration}</td>
                           </tr>
                         ))}
                       </tbody>

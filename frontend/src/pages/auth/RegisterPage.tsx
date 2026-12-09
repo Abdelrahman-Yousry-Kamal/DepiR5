@@ -3,10 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Activity } from "lucide-react";
 import { ApiError } from "../../lib/api";
 import { getRoleHomePath, useAuth } from "../../lib/auth-context";
 import { useToast } from "../../lib/toast-context";
+import { BrandMark } from "../../components/ui/BrandMark";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Textarea } from "../../components/ui/Textarea";
@@ -101,61 +101,77 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen auth-grid-bg flex flex-col justify-center py-10 px-4 sm:px-6">
-      <div className="sm:mx-auto sm:w-full sm:max-w-[440px]">
-        <Link to="/" className="flex items-center justify-center gap-2.5 mb-6 group">
-          <div className="h-8 w-8 rounded-md bg-brand-700 text-white flex items-center justify-center shadow-control">
-            <Activity className="h-4 w-4" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-lg font-semibold tracking-[-0.025em] text-slate-900 group-hover:text-brand-700 transition-colors">
-              Carepoint
-            </span>
-            <span className="text-[11px] font-medium text-slate-400">Clinical Portal</span>
-          </div>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-canvas">
+      {/* Left Deep-Teal Editorial Aside */}
+      <aside className="hidden lg:flex bg-brand-800 text-white p-14 flex-col justify-between">
+        <Link to="/" className="group w-fit">
+          <BrandMark variant="dark" />
         </Link>
 
-        <div className="bg-white border border-slate-200/90 rounded-md shadow-card overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-[15px] font-semibold text-slate-900 tracking-[-0.01em]">
-                Create account
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {activeRole === "patient"
-                  ? "Book consultations and review medical records."
-                  : "Apply as a clinician (requires admin approval)."}
-              </p>
-            </div>
-            <div className="inline-flex rounded-md border border-slate-200 bg-slate-100/80 p-0.5 text-xs shrink-0">
-              <button
-                type="button"
-                onClick={() => setValue("role", "patient")}
-                className={`px-2.5 py-1 rounded font-medium transition-colors ${
-                  activeRole === "patient"
-                    ? "bg-white text-slate-900 shadow-control"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Patient
-              </button>
-              <button
-                type="button"
-                onClick={() => setValue("role", "doctor")}
-                className={`px-2.5 py-1 rounded font-medium transition-colors ${
-                  activeRole === "doctor"
-                    ? "bg-white text-slate-900 shadow-control"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Doctor
-              </button>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <h2 className="font-display text-[40px] font-bold leading-[1.08] max-w-[14ch]">
+            Care starts with a clear schedule.
+          </h2>
+          <p className="text-[#B8D5D2] text-base max-w-[38ch] leading-relaxed">
+            Register as a patient to book verified specialists, or submit your medical
+            credentials to join our clinical network.
+          </p>
+        </div>
 
-          <div className="p-6">
+        <span className="text-sm text-[#9CC3C0]">
+          Verified clinicians · Conflict-free UTC scheduling · Role-isolated records.
+        </span>
+      </aside>
+
+      {/* Right Registration Form */}
+      <main className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-[440px] space-y-5">
+          <Link to="/" className="lg:hidden inline-flex group">
+            <BrandMark />
+          </Link>
+
+          <div className="bg-white border border-sage rounded-[12px] p-6 sm:p-7 shadow-card">
+            <div className="mb-5 space-y-3">
+              <div>
+                <h1 className="font-display text-2xl font-bold text-brand-800">
+                  Create your account
+                </h1>
+                <p className="text-[13px] text-muted mt-0.5">
+                  {activeRole === "patient"
+                    ? "Book consultations and review medical records."
+                    : "Apply as a clinician (requires admin approval)."}
+                </p>
+              </div>
+
+              {/* Segmented Role Toggle */}
+              <div className="grid grid-cols-2 bg-brand-50 p-1 rounded-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setValue("role", "patient")}
+                  className={`py-2 rounded-[8px] text-[13px] font-semibold transition-all ${
+                    activeRole === "patient"
+                      ? "bg-white text-brand-700 shadow-control"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  Patient
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setValue("role", "doctor")}
+                  className={`py-2 rounded-[8px] text-[13px] font-semibold transition-all ${
+                    activeRole === "doctor"
+                      ? "bg-white text-brand-700 shadow-control"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  Doctor
+                </button>
+              </div>
+            </div>
+
             {serverError && (
-              <div className="mb-4 rounded-md border border-red-200 bg-red-50/90 px-3 py-2 text-xs text-red-700 font-medium">
+              <div className="mb-4 rounded-[8px] border border-[#E3B1AC] bg-[#FBE0DD]/70 px-3 py-2 text-xs text-[#B3261E] font-medium">
                 {serverError}
               </div>
             )}
@@ -228,6 +244,10 @@ export function RegisterPage() {
                     error={errors.bio?.message}
                     {...register("bio")}
                   />
+                  <div className="rounded-[10px] bg-[#FCEFCB] text-[#8A5A00] px-3.5 py-2.5 text-xs font-medium leading-relaxed">
+                    New doctor accounts are reviewed by an administrator. You won&apos;t
+                    appear to patients until your medical license is approved.
+                  </div>
                 </>
               )}
 
@@ -236,15 +256,15 @@ export function RegisterPage() {
               </Button>
             </form>
 
-            <p className="mt-5 pt-4 border-t border-slate-200/80 text-center text-xs text-slate-600">
-              Already have an account?{" "}
-              <Link to="/login" className="font-medium text-brand-700 hover:text-brand-800">
+            <p className="mt-5 pt-4 border-t border-brand-50 text-center text-[13px] text-muted">
+              Already registered?{" "}
+              <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-800">
                 Sign in
               </Link>
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

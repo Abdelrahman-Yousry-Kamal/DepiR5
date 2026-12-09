@@ -33,9 +33,9 @@ export function DoctorPatientsPage() {
       subtitle="Patients who have booked consultations with you."
     >
       <div className="space-y-4">
-        <Card className="p-3">
+        <Card className="p-3.5">
           <div className="relative max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="h-4 w-4 text-muted absolute left-3 top-3" />
             <input
               type="text"
               value={search}
@@ -44,7 +44,7 @@ export function DoctorPatientsPage() {
                 setPage(1);
               }}
               placeholder="Search assigned patients by name or email..."
-              className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none"
+              className="w-full rounded-[8px] border border-[#AFC4C0] bg-white pl-9 pr-3 h-10 text-sm text-ink placeholder:text-[#86999D] focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
             />
           </div>
         </Card>
@@ -66,39 +66,39 @@ export function DoctorPatientsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                      <th className="py-2.5 px-4">Patient</th>
-                      <th className="py-2.5 px-4">Contact</th>
-                      <th className="py-2.5 px-4">Date of Birth</th>
-                      <th className="py-2.5 px-4">Visits</th>
-                      <th className="py-2.5 px-4">Last Appointment</th>
-                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Patient</th>
+                      <th className="py-3 px-4">Contact</th>
+                      <th className="py-3 px-4">Date of Birth</th>
+                      <th className="py-3 px-4">Visits</th>
+                      <th className="py-3 px-4">Last Appointment</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.items.map((patient) => (
-                      <tr key={patient.patient_id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4">
+                      <tr key={patient.patient_id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                               {getInitials(patient.full_name)}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-900">{patient.full_name}</p>
-                              <p className="text-xs text-slate-500">{patient.email}</p>
+                              <p className="font-semibold text-ink">{patient.full_name}</p>
+                              <p className="text-xs text-muted">{patient.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-600">
+                        <td className="py-3 px-4 text-xs text-muted">
                           {patient.phone || "—"}
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-600 tabular-nums">
+                        <td className="py-3 px-4 text-xs text-muted tabular-nums">
                           {patient.date_of_birth || "—"}
                         </td>
-                        <td className="py-2.5 px-4 text-slate-700 tabular-nums">
+                        <td className="py-3 px-4 font-semibold text-brand-800 tabular-nums">
                           {patient.total_appointments}
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-600 tabular-nums">
+                        <td className="py-3 px-4 text-xs text-muted tabular-nums">
                           {patient.last_appointment_at
                             ? formatUtcDateTime(patient.last_appointment_at)
                             : "—"}

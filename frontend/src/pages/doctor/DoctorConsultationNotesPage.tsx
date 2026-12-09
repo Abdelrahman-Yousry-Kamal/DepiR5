@@ -106,21 +106,21 @@ export function DoctorConsultationNotesPage() {
           />
         ) : (
           <>
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-brand-50">
               {notesQuery.data.items.map((note) => (
-                <div key={note.id} className="p-4 space-y-1.5">
+                <div key={note.id} className="p-4 sm:p-5 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="font-display text-sm font-bold text-ink">
                       {note.patient_name}
                     </p>
-                    <span className="text-xs text-slate-500 tabular-nums">
+                    <span className="text-xs text-muted tabular-nums">
                       Visit: {formatUtcDateTime(note.scheduled_at)}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
                     {note.notes}
                   </p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-muted">
                     Recorded {formatUtcDateTime(note.created_at)}
                   </p>
                 </div>

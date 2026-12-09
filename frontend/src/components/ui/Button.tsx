@@ -16,21 +16,20 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 font-medium rounded-md transition-colors duration-100 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap active:translate-y-[0.5px]";
+    "inline-flex items-center justify-center gap-1.5 font-semibold rounded-[10px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap active:translate-y-[0.5px]";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
-    primary:
-      "bg-brand-700 text-white hover:bg-brand-800 border border-brand-800/20 shadow-control",
+    primary: "bg-brand-700 text-white hover:bg-brand-800 border border-brand-700",
     secondary:
-      "bg-white text-slate-700 border border-slate-300/90 hover:bg-slate-50 hover:text-slate-900 shadow-control",
+      "bg-white text-brand-700 border border-sage hover:bg-brand-50 hover:border-brand-600/40",
     danger:
-      "bg-white text-red-700 border border-red-200 hover:bg-red-50 hover:border-red-300 shadow-control",
-    ghost: "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+      "bg-white text-[#B3261E] border border-[#E3B1AC] hover:bg-[#FBE0DD]/60",
+    ghost: "bg-transparent text-brand-700 hover:bg-brand-50",
   };
 
   const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-    sm: "text-xs px-2.5 h-7",
-    md: "text-[13px] px-3.5 h-9",
+    sm: "text-[13px] px-3 h-8",
+    md: "text-[14px] px-4 h-10",
   };
 
   return (

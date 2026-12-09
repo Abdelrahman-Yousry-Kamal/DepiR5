@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Modal } from "../../components/ui/Modal";
 import { Pagination } from "../../components/ui/Pagination";
+import { PillTabs } from "../../components/ui/PillTabs";
 import { EmptyState, ErrorState, LoadingState } from "../../components/ui/States";
 import { apiRequest, ApiError } from "../../lib/api";
 import { formatUtcDate, formatUtcDateTime, formatUtcTimeOnly, getInitials } from "../../lib/format";
@@ -89,29 +90,18 @@ export function PatientAppointmentsPage() {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs">
-            {[
+          <PillTabs
+            options={[
               { label: "All", value: "" },
               { label: "Upcoming", value: "upcoming" },
               { label: "Past", value: "past" },
-            ].map((tab) => (
-              <button
-                key={tab.label}
-                type="button"
-                onClick={() => {
-                  setTimeframe(tab.value);
-                  setPage(1);
-                }}
-                className={`px-3 py-1 rounded font-medium ${
-                  timeframe === tab.value
-                    ? "bg-brand-700 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+            ]}
+            value={timeframe}
+            onChange={(next) => {
+              setTimeframe(next);
+              setPage(1);
+            }}
+          />
 
           <select
             aria-label="Filter by status"
@@ -120,7 +110,7 @@ export function PatientAppointmentsPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-700 focus:outline-none"
+            className="rounded-[8px] border border-[#AFC4C0] bg-white px-3 h-9 text-xs font-semibold text-ink focus:border-brand-600 focus:outline-none"
           >
             <option value="">All statuses</option>
             <option value="confirmed">Confirmed</option>
@@ -151,37 +141,37 @@ export function PatientAppointmentsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                      <th className="py-2.5 px-4">Clinician</th>
-                      <th className="py-2.5 px-4">Scheduled (UTC)</th>
-                      <th className="py-2.5 px-4">Reason</th>
-                      <th className="py-2.5 px-4">Status</th>
-                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Clinician</th>
+                      <th className="py-3 px-4">Scheduled (UTC)</th>
+                      <th className="py-3 px-4">Reason</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.items.map((appt) => (
-                      <tr key={appt.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr key={appt.id} className="hover:bg-brand-50/40 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded bg-brand-50 border border-brand-200/70 text-brand-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                               {getInitials(appt.doctor.full_name)}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-900">{appt.doctor.full_name}</p>
-                              <p className="text-xs text-slate-500">{appt.doctor.specialty}</p>
+                              <p className="font-semibold text-ink">{appt.doctor.full_name}</p>
+                              <p className="text-xs text-muted">{appt.doctor.specialty}</p>
                             </div>
                           </div>
                         </td>
                         <td className="py-3 px-4 tabular-nums">
-                          <p className="font-medium text-slate-800">
+                          <p className="font-medium text-ink">
                             {formatUtcDate(appt.scheduled_at)}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted">
                             {formatUtcTimeOnly(appt.scheduled_at)} UTC · {appt.duration} min
                           </p>
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-600 max-w-xs truncate">
+                        <td className="py-2.5 px-4 text-[13px] text-muted max-w-xs truncate">
                           {appt.reason || "—"}
                         </td>
                         <td className="py-2.5 px-4">

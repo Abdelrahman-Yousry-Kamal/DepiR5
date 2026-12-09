@@ -90,26 +90,29 @@ export function DoctorAvailabilityPage() {
       subtitle="Define recurring UTC consultation hours. Patients book 30–60 minute slots within these windows."
     >
       <div className="space-y-5">
-        {/* Compact 7-day coverage matrix */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 bg-white border border-slate-200/90 rounded-md shadow-card divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
+        {/* 7-day coverage matrix matching designer week layout */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
           {[0, 1, 2, 3, 4, 5, 6].map((day) => {
             const daySlots = slots.filter((s) => s.day_of_week === day);
             return (
-              <div key={day} className="px-3 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
+              <div
+                key={day}
+                className="bg-white border border-sage rounded-[10px] p-3 min-h-[104px] shadow-card"
+              >
+                <p className="font-display text-xs font-bold text-brand-800 mb-2">
                   {formatDayOfWeek(day).slice(0, 3)}
                 </p>
                 {daySlots.length === 0 ? (
-                  <p className="text-xs text-slate-400 mt-1">Off</p>
+                  <p className="text-xs italic text-muted">Off</p>
                 ) : (
-                  <div className="mt-1 space-y-0.5">
+                  <div className="space-y-1">
                     {daySlots.map((s) => (
-                      <p
+                      <span
                         key={s.id}
-                        className="text-[11px] font-mono font-medium text-brand-700 tabular-nums"
+                        className="block rounded-[6px] bg-brand-100 text-brand-700 px-2 py-1 text-[11px] font-semibold tabular-nums"
                       >
                         {formatTimeShort(s.start_time)}–{formatTimeShort(s.end_time)}
-                      </p>
+                      </span>
                     ))}
                   </div>
                 )}
@@ -182,23 +185,23 @@ export function DoctorAvailabilityPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                      <th className="py-2.5 px-4">Day</th>
-                      <th className="py-2.5 px-4">Start Time</th>
-                      <th className="py-2.5 px-4">End Time</th>
-                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Day</th>
+                      <th className="py-3 px-4">Start Time</th>
+                      <th className="py-3 px-4">End Time</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {slots.map((slot) => (
-                      <tr key={slot.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4 font-medium text-slate-900">
+                      <tr key={slot.id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-2.5 px-4 font-semibold text-ink">
                           {formatDayOfWeek(slot.day_of_week)}
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700 tabular-nums">
+                        <td className="py-2.5 px-4 text-[13px] font-medium text-brand-700 tabular-nums">
                           {formatTimeShort(slot.start_time)} UTC
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700 tabular-nums">
+                        <td className="py-2.5 px-4 text-[13px] font-medium text-brand-700 tabular-nums">
                           {formatTimeShort(slot.end_time)} UTC
                         </td>
                         <td className="py-2.5 px-4 text-right">

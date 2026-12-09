@@ -23,23 +23,26 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D3C43]/35 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-start justify-between gap-4">
+      <div className="w-full max-w-lg bg-white border border-sage rounded-[12px] shadow-board overflow-hidden">
+        <div className="px-5 py-4 border-b border-brand-50 flex items-start justify-between gap-4">
           <div>
-            <h2 id="modal-title" className="text-sm font-semibold text-slate-900">
+            <h2
+              id="modal-title"
+              className="font-display text-base font-bold text-brand-800 tracking-[-0.015em]"
+            >
               {title}
             </h2>
-            {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+            {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded"
+            className="text-muted hover:text-ink p-1 rounded-[8px] hover:bg-brand-50 transition-colors"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />

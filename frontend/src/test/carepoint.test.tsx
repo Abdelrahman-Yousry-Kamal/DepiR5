@@ -231,4 +231,118 @@ describe("Carepoint Frontend Validation & Integration Flows", () => {
       await screen.findByText(/end time must be after start time/i)
     ).toBeInTheDocument();
   });
+
+  it("renders pending verification notice on doctor dashboard when unapproved", async () => {
+    localStorage.setItem("carepoint_access_token", "doc-pending-jwt");
+    const pendingDoctor = {
+      id: "u-doc-p",
+      email: "dr.pending@carepoint.health",
+      full_name: "Dr. Elena Rostova",
+      role: "doctor",
+      is_active: true,
+      created_at: "2026-11-01T10:00:00Z",
+      patient_profile: null,
+      doctor_profile: {
+        id: "d-pending",
+        specialty: "Endocrinology",
+        bio: "Endocrinologist",
+        license_number: "MD-WA-99312",
+        verification_status: "pending",
+        phone: "+1-206-555-0198",
+      },
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/auth/me")) {
+        return new Response(JSON.stringify(pendingDoctor), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/doctors/me/appointments")) {
+        return new Response(
+          JSON.stringify({ items: [], total: 0, page: 1, page_size: 8, total_pages: 1 }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/api/doctors/me/availability")) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
+    });
+
+    renderApp("/doctor/dashboard");
+    expect(await screen.findByText(/Welcome, Dr\. Elena Rostova/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your credentials are under administrator review/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders admin KPI strip and pending doctor queue", async () => {
+    localStorage.setItem("carepoint_access_token", "admin-jwt");
+    const adminUser = {
+      id: "u-admin",
+      email: "admin@carepoint.health",
+      full_name: "Hannah Sterling",
+      role: "admin",
+      is_active: true,
+      created_at: "2026-11-01T10:00:00Z",
+      patient_profile: null,
+      doctor_profile: null,
+    };
+
+    const dashboardData = {
+      total_users: 12,
+      total_patients: 7,
+      total_doctors: 4,
+      pending_doctor_verifications: 1,
+      approved_doctors: 3,
+      total_appointments: 18,
+      upcoming_appointments: 4,
+      completed_appointments: 12,
+      cancelled_appointments: 2,
+      pending_verifications: [
+        {
+          id: "u-pend",
+          email: "dr.pending@carepoint.health",
+          full_name: "Dr. Elena Rostova",
+          role: "doctor",
+          is_active: true,
+          created_at: "2026-11-05T10:00:00Z",
+          patient_id: null,
+          doctor_id: "d-pend",
+          specialty: "Endocrinology",
+          license_number: "MD-WA-99312",
+          verification_status: "pending",
+        },
+      ],
+      recent_appointments: [],
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/auth/me")) {
+        return new Response(JSON.stringify(adminUser), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/api/admin/dashboard")) {
+        return new Response(JSON.stringify(dashboardData), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
+    });
+
+    renderApp("/admin/dashboard");
+    expect(await screen.findByText(/Platform Overview/i)).toBeInTheDocument();
+    expect(screen.getByText("Dr. Elena Rostova")).toBeInTheDocument();
+    expect(screen.getByText("12 / 2")).toBeInTheDocument();
+  });
 });

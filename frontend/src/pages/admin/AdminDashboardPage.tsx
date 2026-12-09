@@ -5,6 +5,7 @@ import { AppShell } from "../../components/layout/AppShell";
 import { Badge, statusTone } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card, CardHeader } from "../../components/ui/Card";
+import { KpiStrip } from "../../components/ui/KpiStrip";
 import { EmptyState, ErrorState, LoadingState } from "../../components/ui/States";
 import { apiRequest, ApiError } from "../../lib/api";
 import { formatUtcDate, formatUtcTimeOnly, getInitials } from "../../lib/format";
@@ -56,54 +57,30 @@ export function AdminDashboardPage() {
         />
       ) : (
         <div className="space-y-5">
-          {/* Compact 4-column metric bar */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/90 rounded-md shadow-card divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                Total Accounts
-              </p>
-              <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-                {query.data.total_users}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                {query.data.total_patients} patients · {query.data.total_doctors} doctors
-              </p>
-            </div>
-
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                Verified Doctors
-              </p>
-              <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-                {query.data.approved_doctors}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                {query.data.pending_doctor_verifications} pending review
-              </p>
-            </div>
-
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                Total Appointments
-              </p>
-              <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-                {query.data.total_appointments}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                {query.data.upcoming_appointments} upcoming
-              </p>
-            </div>
-
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-slate-500">
-                Completed / Cancelled
-              </p>
-              <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
-                {query.data.completed_appointments} / {query.data.cancelled_appointments}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5">Historical visits</p>
-            </div>
-          </div>
+          <KpiStrip
+            items={[
+              {
+                label: "Total Accounts",
+                value: query.data.total_users,
+                hint: `${query.data.total_patients} patients · ${query.data.total_doctors} doctors`,
+              },
+              {
+                label: "Verified Doctors",
+                value: query.data.approved_doctors,
+                hint: `${query.data.pending_doctor_verifications} pending review`,
+              },
+              {
+                label: "Total Appointments",
+                value: query.data.total_appointments,
+                hint: `${query.data.upcoming_appointments} upcoming`,
+              },
+              {
+                label: "Completed / Cancelled",
+                value: `${query.data.completed_appointments} / ${query.data.cancelled_appointments}`,
+                hint: "Historical visits",
+              },
+            ]}
+          />
 
           {/* Pending Doctor Verifications */}
           <Card>
@@ -113,7 +90,7 @@ export function AdminDashboardPage() {
               action={
                 <Link
                   to="/admin/verifications"
-                  className="text-xs font-medium text-brand-700 hover:text-brand-800 inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-brand-600 hover:text-brand-800 inline-flex items-center gap-1"
                 >
                   View all <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -128,29 +105,29 @@ export function AdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                      <th className="py-2.5 px-4">Clinician</th>
-                      <th className="py-2.5 px-4">Specialty</th>
-                      <th className="py-2.5 px-4">License</th>
-                      <th className="py-2.5 px-4 text-right">Decision</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Clinician</th>
+                      <th className="py-3 px-4">Specialty</th>
+                      <th className="py-3 px-4">License</th>
+                      <th className="py-3 px-4 text-right">Decision</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.pending_verifications.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4">
+                      <tr key={doc.id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded bg-brand-50 border border-brand-200/70 text-brand-700 text-[11px] font-semibold flex items-center justify-center shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-display text-xs font-bold flex items-center justify-center shrink-0">
                               {getInitials(doc.full_name)}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-900">{doc.full_name}</p>
-                              <p className="text-xs text-slate-500">{doc.email}</p>
+                              <p className="font-semibold text-ink">{doc.full_name}</p>
+                              <p className="text-xs text-muted">{doc.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-4 text-slate-700">{doc.specialty}</td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-600">
+                        <td className="py-3 px-4 text-ink">{doc.specialty}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-muted">
                           {doc.license_number}
                         </td>
                         <td className="py-2.5 px-4 text-right">
@@ -201,7 +178,7 @@ export function AdminDashboardPage() {
               action={
                 <Link
                   to="/admin/appointments"
-                  className="text-xs font-medium text-brand-700 hover:text-brand-800 inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-brand-600 hover:text-brand-800 inline-flex items-center gap-1"
                 >
                   All appointments <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -216,28 +193,28 @@ export function AdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                      <th className="py-2.5 px-4">Patient</th>
-                      <th className="py-2.5 px-4">Clinician</th>
-                      <th className="py-2.5 px-4">Scheduled (UTC)</th>
-                      <th className="py-2.5 px-4">Status</th>
+                    <tr className="border-b border-sage text-xs font-semibold text-muted">
+                      <th className="py-3 px-4">Patient</th>
+                      <th className="py-3 px-4">Clinician</th>
+                      <th className="py-3 px-4">Scheduled (UTC)</th>
+                      <th className="py-3 px-4">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 text-[13px]">
+                  <tbody className="divide-y divide-brand-50 text-sm">
                     {query.data.recent_appointments.map((appt) => (
-                      <tr key={appt.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2.5 px-4 font-medium text-slate-900">
+                      <tr key={appt.id} className="hover:bg-brand-50/40 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-ink">
                           {appt.patient.full_name}
                         </td>
-                        <td className="py-2.5 px-4">
-                          <span className="text-slate-900">{appt.doctor.full_name}</span>
-                          <span className="text-xs text-slate-500 ml-1.5">
+                        <td className="py-3 px-4">
+                          <span className="text-ink">{appt.doctor.full_name}</span>
+                          <span className="text-xs text-muted ml-1.5">
                             ({appt.doctor.specialty})
                           </span>
                         </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-700 tabular-nums">
-                          <span className="font-medium">{formatUtcDate(appt.scheduled_at)}</span>{" "}
-                          <span className="text-slate-500">
+                        <td className="py-3 px-4 text-xs text-ink tabular-nums">
+                          <span className="font-semibold">{formatUtcDate(appt.scheduled_at)}</span>{" "}
+                          <span className="text-muted">
                             {formatUtcTimeOnly(appt.scheduled_at)} UTC
                           </span>
                         </td>
