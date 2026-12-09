@@ -1,0 +1,52 @@
+---
+# Runs BEFORE nginx starts: Nginx refuses to start a 443 server without a certificate,
+# so a self-signed placeholder is created first (replaced by Let's Encrypt later).
+- name: Validate TLS settings
+  ansible.builtin.assert:
+    that:
+      - tls_domain == '' or tls_email != ''
+    fail_msg: "tls_email is required when tls_domain is set (Let's Encrypt needs a contact address)."
+
+- name: Create TLS directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /opt/carepoint/certs
+    - /opt/carepoint/certbot-www
+    - /opt/carepoint/letsencrypt
+
+- name: Copy HTTPS Nginx config
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../docker/nginx.tls.conf"
+    dest: /opt/carepoint/docker/nginx.tls.conf
+    mode: "0644"
+  notify: Reload Carepoint Nginx
+
+- name: Copy HTTPS compose override
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../deployment/compose.tls.yaml"
+    dest: /opt/carepoint/deployment/compose.tls.yaml
+    mode: "0644"
+
+- name: Create placeholder self-signed certificate (kept only if nothing better exists)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    {% if public_hostname is match('^[0-9.]+$') %}
+    SAN="IP:{{ public_hostname }}"
+    {% else %}
+    SAN="DNS:{{ public_hostname }}"
+    {% endif %}
+    openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+      -keyout /opt/carepoint/certs/privkey.pem \
+      -out /opt/carepoint/certs/fullchain.pem \
+      -subj "/CN={{ public_hostname }}" \
+      -addext "subjectAltName=$SAN"
+    chmod 0600 /opt/carepoint/certs/privkey.pem
+  args:
+    executable: /bin/bash
+    creates: /opt/carepoint/certs/fullchain.pem
+  notify: Reload Carepoint Nginx

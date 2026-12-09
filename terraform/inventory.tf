@@ -9,5 +9,6 @@ resource "local_file" "ansible_inventory" {
     ssh_user         = "ubuntu"
     private_key_path = var.ssh_private_key_path
     app_env          = var.environment
+    domain_name      = var.domain_name
   })
 }

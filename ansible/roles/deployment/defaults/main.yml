@@ -1,0 +1,18 @@
+---
+# --- HTTPS (see docs/https.md) ---
+# false = plain http on port 80 (previous behaviour)
+enable_tls: false
+
+# Real domain pointing at the server's public IP. Set  -> Let's Encrypt certificate.
+# Empty                                                -> self-signed certificate (browser warning).
+tls_domain: ""
+# Expiry notices from Let's Encrypt go here. Required when tls_domain is set.
+tls_email: ""
+# true = Let's Encrypt staging CA (untrusted cert, but no rate limits). Use while testing.
+tls_staging: false
+certbot_image: "certbot/certbot:latest"
+
+# One place that decides which compose files are used on the server.
+compose_cmd: >-
+  docker compose --env-file deployment/.env
+  -f deployment/compose.yaml{{ ' -f deployment/compose.tls.yaml' if enable_tls | bool else '' }}

@@ -19,3 +19,7 @@ ssh_private_key_path = "~/.ssh/carepoint"
 #   terraform apply -var="my_ip_cidr=x.x.x.x/32"
 #   export TF_VAR_my_ip_cidr=x.x.x.x/32
 my_ip_cidr = "x.x.x.x/32"
+
+# optional: your domain for https (then create the A record it points to the elastic ip,
+# see the dns_record_to_create output). Empty = self-signed cert on the bare ip.
+domain_name = ""
